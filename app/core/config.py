@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     secret_key: str                                   # 没有默认值 = 缺了就直接启动失败
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
+    refresh_token_expire_days: int = 7
     database_url: str = f"sqlite:///{(BASE_DIR / 'todo.db').as_posix()}"
+    redis_url: str = "redis://localhost:6379/0"
     log_level: str = "INFO"
 
 settings = Settings()  # type: ignore[call-arg]  # 值由 .env 在运行时注入

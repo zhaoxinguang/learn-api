@@ -33,7 +33,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
-        render_as_batch=True,   # SQLite 改表要用 batch 模式
+        render_as_batch=bool(url and url.startswith("sqlite")),   # 仅 SQLite 需要 batch 模式
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -50,7 +50,7 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,
-            render_as_batch=True,
+            render_as_batch=connection.dialect.name == "sqlite",
         )
         with context.begin_transaction():
             context.run_migrations()

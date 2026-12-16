@@ -9,7 +9,8 @@
 | FastAPI | 原生支持异步，处理数据库查询等耗时操作时会让出控制权 |
 | Uvicorn | ASGI 服务器，轻量，适合开发；生产环境要配多个 worker |
 | SQLAlchemy | ORM，用 Python 类操作数据库表，换 MySQL 只需改连接 URL |
-| SQLite | 轻量数据库，单文件、零配置，适合学习；并发写需要排队 |
+| PostgreSQL | 生产级关系数据库，支持高并发读写与事务隔离；单测仍用内存 SQLite 保持快速 |
+| Redis | 内存键值库，存 JWT 登出黑名单与 Refresh Token 白名单（带 TTL 自动过期） |
 | Pydantic | 参数/数据格式校验，省去手动判断 |
 | PyJWT | 服务端无状态鉴权，客户端每次请求携带 Bearer token |
 | pwdlib | 密码哈希（Argon2），不存明文 |
@@ -56,10 +57,9 @@ docker compose ps
 
 ### 数据
 
-- 容器内数据库：`/app/data/todo.db`
-- 数据存在命名卷 `todo_data` 中
-- `docker compose down` 保留数据；`docker compose down -v` 会删除
-- 与本地 `todo.db` 是**两套独立数据**，互不影响
+- Docker Compose 默认启动 `postgres:16-alpine` + `redis:7-alpine` + `api`
+- PostgreSQL 数据存在命名卷 `postgres_data` 中
+- `docker compose down` 保留数据；`docker compose down -v` 会删除数据卷
 
 ### 常用命令
 
@@ -85,7 +85,7 @@ docker compose down -v          # 停止并删除数据
 - 构建默认使用清华 PyPI 源（`PIP_INDEX_URL` 构建参数），可覆盖；
 - 容器里没有 `--reload`，改代码需要 `docker compose up -d --build`；
 - SQLite 适合单实例演示，生产环境应换 MySQL/PostgreSQL；
-- `/health` 目前只检查进程存活，还不检查数据库。
+- `/health` 会执行 `SELECT 1` 检查数据库连通性，异常时返回 `503`。
 
 ## API
 
