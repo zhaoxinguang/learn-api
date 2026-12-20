@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>learn-api · 项目全景交互式解构台</title>
+  <meta name="description" content="交互式动画解构 learn-api：项目目的、系统架构、安全与双Token状态机、核心业务与稳定分页、测试与CI/CD交付、后续演进路线" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Reading Progress -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Sticky Navigation -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a href="#hero" class="brand" aria-label="learn-api 返回顶部">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M8 10h12M8 14h8M8 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="20" cy="18" r="2.2" fill="var(--accent-cyan)"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>learn-api</strong>
+          <small>Architecture Deconstructor</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="章节导航">
+        <a href="#purpose" data-section="purpose">01 目的与演进</a>
+        <a href="#architecture" data-section="architecture">02 整体架构</a>
+        <a href="#security" data-section="security">03 安全与双Token</a>
+        <a href="#business" data-section="business">04 核心业务</a>
+        <a href="#delivery" data-section="delivery">05 测试与交付</a>
+        <a href="#roadmap" data-section="roadmap">06 演进方向</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn-ghost btn-sm" id="openCodeDrawerBtn" type="button" title="打开项目代码 X 光浏览器">
+          <span class="dot-live"></span>代码 X 光
+        </button>
+        <button class="btn-icon" id="themeToggle" type="button" aria-label="切换明暗蓝图主题" title="切换深色蓝图 / 工程白纸">
+          <span class="theme-icon" id="themeIcon">☀</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== HERO ==================== -->
+    <section class="hero" id="hero">
+      <canvas id="heroCanvas" class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-grid-overlay" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <div class="hero-badge reveal">
+          <span class="pulse-dot"></span>
+          <span>FastAPI 0.162 · SQLAlchemy 2.1 · PostgreSQL 16 · Redis 7 · Docker · CI</span>
+        </div>
+
+        <h1 class="hero-title reveal">
+          全景解构 <span class="gradient-text">learn-api</span><br />
+          从单机 Demo 到生产级 REST 工程的演进蓝图
+        </h1>
+
+        <p class="hero-subtitle reveal">
+          基于当前工作区 <code>/Users/sakura/Developer/learn-api</code> 真实源码、14 次 Git 演进记录与 22 个自动化测试构建。
+          通过可交互的请求流动画、双 Token 状态机实验室、稳定分页沙盒与性能推演，一次看透后端工程设计的每一个决策。
+        </p>
+
+        <div class="hero-actions reveal">
+          <a href="#architecture" class="btn-primary">
+            启动请求流模拟器
+            <span aria-hidden="true">→</span>
+          </a>
+          <a href="#security" class="btn-secondary">
+            体验双 Token 状态机
+          </a>
+          <button type="button" class="btn-ghost" id="heroOpenXray">
+            浏览真实项目结构
+          </button>
+        </div>
+
+        <!-- Real Metrics Bar -->
+        <div class="metrics-strip reveal" id="metricsStrip">
+          <div class="metric-card">
+            <div class="metric-value" data-count="14">0</div>
+            <div class="metric-label">真实 Git 演进提交</div>
+            <div class="metric-sub">698aa07 → 4b5cb31</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" data-count="22">0</div>
+            <div class="metric-label">Pytest 自动化用例</div>
+            <div class="metric-sub">4 套件 · 100% 通过</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" data-count="11">0</div>
+            <div class="metric-label">REST API 端点</div>
+            <div class="metric-sub">users · todos · health</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" data-count="3">0</div>
+            <div class="metric-label">Docker 生产编排服务</div>
+            <div class="metric-sub">API + PG16 + Redis7</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-value" data-count="2">0</div>
+            <div class="metric-label">Alembic 可逆迁移版本</div>
+            <div class="metric-sub">CI 自动升降级校验</div>
+          </div>
+        </div>
+
+        <!-- Quick-Jump Strip for 5 Deep-Dive Engineering Q&As -->
+        <div class="deepdive-strip reveal" aria-label="专题深度问答快捷入口">
+          <span class="deepdive-strip-label">专题深度解答：</span>
+          <a href="#qa-redis-whitelist" class="deepdive-pill">Q1 Redis 白名单与删除</a>
+          <a href="#qa-large-todo" class="deepdive-pill">Q2 大量 Todo 查改改造</a>
+          <a href="#qa-username-race" class="deepdive-pill">Q3 并发重名兜底与排查</a>
+          <a href="#qa-slow-query" class="deepdive-pill">Q4 慢查询 4 步拆解</a>
+          <a href="#qa-workers-async" class="deepdive-pill">Q5 多 Worker 与异步访问</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 01 PURPOSE & EVOLUTION ==================== -->
+    <section class="section" id="purpose">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">CHAPTER 01 · PURPOSE &amp; EVOLUTION</span>
+          <h2>开发这个项目的目的与真实演进脉络</h2>
+          <p>
+            <code>learn-api</code> 的核心目标不是写一个“能跑就行”的 Todo 练习，而是以最小业务复杂度为载体，
+            <strong>把生产级后端工程的核心能力（鉴权、隔离、迁移、测试、容器化、可观测性与公网部署）完整跑通</strong>，
+            并对标回答 <code>questions.txt</code> 中的 8 道经典后端系统设计命题。
+          </p>
+        </div>
+
+        <!-- 3 Pillars of Purpose -->
+        <div class="grid-3 reveal">
+          <article class="card pillar-card">
+            <div class="pillar-icon cyan">01</div>
+            <h3>工程化闭环实训</h3>
+            <p>
+              从 <code>pydantic-settings</code> 配置外置、<code>Alembic</code> 数据库版本管理，到 <code>GitHub Actions</code> 自动 Lint/测试/迁移校验，建立“改代码有护栏”的现代交付习惯。
+            </p>
+            <div class="tag-row">
+              <span class="tag">Fail-Fast 配置</span>
+              <span class="tag">可逆迁移</span>
+              <span class="tag">CI 护栏</span>
+            </div>
+          </article>
+          <article class="card pillar-card">
+            <div class="pillar-icon emerald">02</div>
+            <h3>生产安全与多租户思维</h3>
+            <p>
+              用 Argon2 抗爆破密码存储、Access+Refresh 双 Token 轮换、Redis 黑名单主动吊销，以及“越权返 404 不暴露存在性”来落地最小权限与纵深防御。
+            </p>
+            <div class="tag-row">
+              <span class="tag">Argon2</span>
+              <span class="tag">Token 轮换</span>
+              <span class="tag">防 ID 枚举</span>
+            </div>
+          </article>
+          <article class="card pillar-card">
+            <div class="pillar-icon amber">03</div>
+            <h3>架构演进与高并发预演</h3>
+            <p>
+              通过真实痛点驱动升级：从 SQLite 单文件平滑迁移到 PostgreSQL + Redis 三件套，引入连接池与复合索引，并预置 <code>Locust</code> 压测脚本为 QPS 扩张铺路。
+            </p>
+            <div class="tag-row">
+              <span class="tag">PG16 连接池</span>
+              <span class="tag">阿里云部署</span>
+              <span class="tag">Locust 压测</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Interactive Git Evolution Scrubber -->
+        <div class="panel evolution-panel reveal">
+          <div class="panel-header">
+            <div>
+              <h3>项目 5 阶段演进时间轴（真实 Git 提交驱动）</h3>
+              <p class="muted">点击任意阶段或使用「自动播放演进」，观察项目如何从单机脚本蜕变为三容器云端服务</p>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" id="playEvolutionBtn">▶ 自动播放演进</button>
+          </div>
+
+          <div class="timeline-track" id="evolutionTrack" role="tablist" aria-label="项目演进阶段">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="evolution-detail" id="evolutionDetail" aria-live="polite">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- 8 Classic Questions from questions.txt -->
+        <div class="panel qa-panel reveal">
+          <div class="panel-header">
+            <div>
+              <h3>对标自检：<code>questions.txt</code> 中的 8 大后端灵魂拷问</h3>
+              <p class="muted">点击任意问题展开本项目在代码层面的真实落地方案与演进思路</p>
+            </div>
+            <span class="badge-pill">源自项目根目录 questions.txt</span>
+          </div>
+          <div class="qa-grid" id="qaGrid">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 02 OVERALL ARCHITECTURE ==================== -->
+    <section class="section section-alt" id="architecture">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">CHAPTER 02 · SYSTEM ARCHITECTURE</span>
+          <h2>整体分层架构与交互式请求流模拟器</h2>
+          <p>
+            系统采用清晰的<strong>分层解耦 + 依赖注入（DI）</strong>架构：入口层负责跨域、日志与统一异常兜底；
+            业务层通过 <code>Depends</code> 注入认证用户、数据库会话与 Redis 客户端；基础设施层支持本地 SQLite WAL 与生产 PostgreSQL 16 无缝切换。
+          </p>
+        </div>
+
+        <!-- Scenario Controls -->
+        <div class="sim-toolbar reveal">
+          <div class="sim-toolbar-label">选择模拟请求链路：</div>
+          <div class="sim-scenario-btns" id="archScenarioBtns">
+            <button type="button" class="scenario-btn active" data-scenario="create_todo">
+              <span class="status-dot emerald"></span>1. 创建 Todo (201)
+            </button>
+            <button type="button" class="scenario-btn" data-scenario="cross_user">
+              <span class="status-dot rose"></span>2. 跨用户越权探测 (404)
+            </button>
+            <button type="button" class="scenario-btn" data-scenario="revoked_token">
+              <span class="status-dot amber"></span>3. 已登出 Token 重放 (401)
+            </button>
+            <button type="button" class="scenario-btn" data-scenario="validation_err">
+              <span class="status-dot violet"></span>4. 参数非法校验 (422)
+            </button>
+            <button type="button" class="scenario-btn" data-scenario="health_fail">
+              <span class="status-dot rose"></span>5. DB 故障探活 (503)
+            </button>
+          </div>
+          <button type="button" class="btn-primary btn-sm" id="replayArchBtn">↻ 重放动画</button>
+        </div>
+
+        <div class="arch-workspace reveal">
+          <!-- Interactive SVG Diagram -->
+          <div class="arch-stage">
+            <svg id="archSvg" viewBox="0 0 920 520" class="arch-svg" role="img" aria-label="learn-api 系统分层架构与请求流图">
+              <defs>
+                <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--line-color)" />
+                </marker>
+              </defs>
+
+              <!-- Layer Zones -->
+              <rect x="16" y="16" width="164" height="488" rx="14" class="arch-zone" />
+              <text x="98" y="42" text-anchor="middle" class="zone-title">CLIENT LAYER</text>
+
+              <rect x="200" y="16" width="210" height="488" rx="14" class="arch-zone" />
+              <text x="305" y="42" text-anchor="middle" class="zone-title">ASGI &amp; MIDDLEWARE</text>
+
+              <rect x="430" y="16" width="225" height="488" rx="14" class="arch-zone" />
+              <text x="542" y="42" text-anchor="middle" class="zone-title">ROUTERS &amp; DI CORE</text>
+
+              <rect x="675" y="16" width="229" height="488" rx="14" class="arch-zone" />
+              <text x="789" y="42" text-anchor="middle" class="zone-title">DATA &amp; INFRA</text>
+
+              <!-- Connection Paths -->
+              <g class="arch-edges" fill="none" stroke-width="2">
+                <path id="edge-client-mw" d="M 164 150 L 218 150" marker-end="url(#arrowHead)" />
+                <path id="edge-mw-exc" d="M 305 204 L 305 270" marker-end="url(#arrowHead)" />
+                <path id="edge-mw-log" d="M 305 204 C 305 240, 305 340, 305 390" stroke-dasharray="4 4" />
+                <path id="edge-mw-auth" d="M 392 150 L 448 120" marker-end="url(#arrowHead)" />
+                <path id="edge-mw-router" d="M 392 165 L 448 250" marker-end="url(#arrowHead)" />
+                <path id="edge-mw-health" d="M 392 180 L 448 395" marker-end="url(#arrowHead)" />
+
+                <path id="edge-auth-redis" d="M 637 110 L 693 110" marker-end="url(#arrowHead)" />
+                <path id="edge-auth-router" d="M 542 166 L 542 204" marker-end="url(#arrowHead)" />
+                <path id="edge-router-pg" d="M 637 255 L 693 255" marker-end="url(#arrowHead)" />
+                <path id="edge-health-pg" d="M 637 395 C 670 395, 665 280, 693 275" marker-end="url(#arrowHead)" />
+                <path id="edge-log-file" d="M 392 435 C 520 475, 620 450, 693 415" stroke-dasharray="4 4" marker-end="url(#arrowHead)" />
+              </g>
+
+              <!-- Nodes -->
+              <g class="arch-node" data-node="client" tabindex="0" role="button" aria-label="查看客户端层详情">
+                <rect x="32" y="102" width="132" height="96" rx="12" />
+                <text x="98" y="132" text-anchor="middle" class="node-badge">HTTP / Bearer</text>
+                <text x="98" y="156" text-anchor="middle" class="node-title">Client / Swagger</text>
+                <text x="98" y="178" text-anchor="middle" class="node-sub">Locust · TestClient</text>
+              </g>
+
+              <g class="arch-node" data-node="middleware" tabindex="0" role="button" aria-label="查看中间件详情">
+                <rect x="218" y="102" width="174" height="102" rx="12" />
+                <text x="305" y="130" text-anchor="middle" class="node-badge">main.py · ASGI</text>
+                <text x="305" y="154" text-anchor="middle" class="node-title">CORS + log_requests</text>
+                <text x="305" y="176" text-anchor="middle" class="node-sub">耗时统计 · 入口拦截</text>
+              </g>
+
+              <g class="arch-node" data-node="exceptions" tabindex="0" role="button" aria-label="查看全局异常处理器详情">
+                <rect x="218" y="272" width="174" height="84" rx="12" />
+                <text x="305" y="298" text-anchor="middle" class="node-badge">exceptions.py</text>
+                <text x="305" y="320" text-anchor="middle" class="node-title">统一异常格式化</text>
+                <text x="305" y="340" text-anchor="middle" class="node-sub">HTTP · 422 · 500 兜底</text>
+              </g>
+
+              <g class="arch-node" data-node="logger" tabindex="0" role="button" aria-label="查看日志系统详情">
+                <rect x="218" y="392" width="174" height="84" rx="12" />
+                <text x="305" y="418" text-anchor="middle" class="node-badge">Observability</text>
+                <text x="305" y="440" text-anchor="middle" class="node-title">日志记录器</text>
+                <text x="305" y="460" text-anchor="middle" class="node-sub">stdout + 10MB×5 轮转</text>
+              </g>
+
+              <g class="arch-node" data-node="auth" tabindex="0" role="button" aria-label="查看认证依赖注入详情">
+                <rect x="448" y="68" width="189" height="98" rx="12" />
+                <text x="542" y="96" text-anchor="middle" class="node-badge">dependencies.py</text>
+                <text x="542" y="118" text-anchor="middle" class="node-title">get_current_user</text>
+                <text x="542" y="140" text-anchor="middle" class="node-sub">PyJWT 解码 · 黑名单校验</text>
+              </g>
+
+              <g class="arch-node" data-node="router" tabindex="0" role="button" aria-label="查看路由与业务层详情">
+                <rect x="448" y="206" width="189" height="104" rx="12" />
+                <text x="542" y="234" text-anchor="middle" class="node-badge">routers/ + schemas.py</text>
+                <text x="542" y="256" text-anchor="middle" class="node-title">Users / Todos 路由</text>
+                <text x="542" y="278" text-anchor="middle" class="node-sub">Pydantic v2 · 租户隔离</text>
+              </g>
+
+              <g class="arch-node" data-node="health" tabindex="0" role="button" aria-label="查看健康检查详情">
+                <rect x="448" y="352" width="189" height="86" rx="12" />
+                <text x="542" y="378" text-anchor="middle" class="node-badge">GET /health</text>
+                <text x="542" y="400" text-anchor="middle" class="node-title">数据库探活端点</text>
+                <text x="542" y="420" text-anchor="middle" class="node-sub">SELECT 1 · 异常返 503</text>
+              </g>
+
+              <g class="arch-node" data-node="redis" tabindex="0" role="button" aria-label="查看 Redis 存储详情">
+                <rect x="693" y="68" width="194" height="98" rx="12" />
+                <text x="790" y="96" text-anchor="middle" class="node-badge">redis:7-alpine</text>
+                <text x="790" y="118" text-anchor="middle" class="node-title">Redis 内存键值库</text>
+                <text x="790" y="140" text-anchor="middle" class="node-sub">blacklist:* · refresh:* TTL</text>
+              </g>
+
+              <g class="arch-node" data-node="postgres" tabindex="0" role="button" aria-label="查看数据库与连接池详情">
+                <rect x="693" y="206" width="194" height="118" rx="12" />
+                <text x="790" y="234" text-anchor="middle" class="node-badge">postgres:16 / SQLite</text>
+                <text x="790" y="256" text-anchor="middle" class="node-title">PostgreSQL + ORM</text>
+                <text x="790" y="278" text-anchor="middle" class="node-sub">Pool 20+30 · pre_ping</text>
+                <text x="790" y="298" text-anchor="middle" class="node-sub">Alembic 版本迁移管理</text>
+              </g>
+
+              <g class="arch-node" data-node="logfile" tabindex="0" role="button" aria-label="查看日志卷详情">
+                <rect x="693" y="366" width="194" height="96" rx="12" />
+                <text x="790" y="394" text-anchor="middle" class="node-badge">logs/app.log</text>
+                <text x="790" y="416" text-anchor="middle" class="node-title">持久化审计日志</text>
+                <text x="790" y="438" text-anchor="middle" class="node-sub">RotatingFileHandler</text>
+              </g>
+
+              <!-- Animated Signal Packet -->
+              <g id="archPacket" class="arch-packet" opacity="0">
+                <circle r="9" class="packet-halo" />
+                <circle r="4.5" class="packet-core" />
+              </g>
+            </svg>
+            <p class="arch-hint">💡 提示：点击架构图中的任意模块节点，可在右侧查看真实源码路径与关键参数设计</p>
+          </div>
+
+          <!-- Right Inspector + Live Execution Trace -->
+          <div class="arch-sidebar">
+            <div class="card trace-card">
+              <div class="trace-header">
+                <h3 id="traceTitle">请求追踪日志</h3>
+                <span class="http-badge emerald" id="traceStatus">201 Created</span>
+              </div>
+              <ol class="trace-steps" id="traceSteps"></ol>
+              <div class="code-box">
+                <div class="code-box-head">
+                  <span>响应体 / 关键日志输出</span>
+                  <span class="mono-xs" id="traceLatency">12.4 ms</span>
+                </div>
+                <pre id="tracePayload"></pre>
+              </div>
+            </div>
+
+            <div class="card inspector-card" id="nodeInspector">
+              <div class="inspector-head">
+                <span class="badge-pill" id="inspectorFile">app/database.py</span>
+                <h4 id="inspectorTitle">点击左侧任意节点查看设计细节</h4>
+              </div>
+              <p id="inspectorDesc" class="muted"></p>
+              <ul class="inspector-facts" id="inspectorFacts"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 03 SECURITY & DUAL TOKEN LAB ==================== -->
+    <section class="section" id="security">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">CHAPTER 03 · SECURITY &amp; AUTH STATE MACHINE</span>
+          <h2>纵深安全体系与双 Token 交互式实验室</h2>
+          <p>
+            无状态 JWT 最大的痛点是“签发后无法在过期前主动失效”。本项目通过
+            <strong>Access Token（短周期 60m + Redis 黑名单按剩余 TTL 自动过期）+ Refresh Token（长周期 7d + Redis 白名单单次轮换）</strong>
+            形成可撤回、防重放、低内存占用的完整认证闭环。
+          </p>
+        </div>
+
+        <!-- 4 Security Defense Cards -->
+        <div class="grid-4 reveal">
+          <div class="card sec-card">
+            <div class="sec-kicker">01 · 密码学防护</div>
+            <h4>Argon2 内存硬哈希</h4>
+            <p>使用 <code>pwdlib[argon2]</code> 推荐参数，抗 GPU/ASIC 暴力破解；<code>UserCreate</code> 限制 6–128 字符防超长口令 DoS；<code>UserOut</code> 严格过滤哈希字段。</p>
+          </div>
+          <div class="card sec-card">
+            <div class="sec-kicker">02 · 并发与隔离</div>
+            <h4>409 竞态兜底 + 404 隐身</h4>
+            <p>并发注册同名用户由数据库 <code>UNIQUE</code> 索引兜底捕获 <code>IntegrityError</code> 返 <code>409</code>；越权读写他人 Todo 统一返 <code>404</code> 防 ID 探测枚举。</p>
+          </div>
+          <div class="card sec-card">
+            <div class="sec-kicker">03 · 令牌隔离</div>
+            <h4>Type 声明 + JTI 唯一标识</h4>
+            <p>每个令牌签发唯一 <code>uuid4().hex</code> 的 <code>jti</code> 并强校验 <code>type</code>，彻底阻止攻击者拿 Refresh Token 冒充 Access Token 访问业务接口。</p>
+          </div>
+          <div class="card sec-card">
+            <div class="sec-kicker">04 · 运行时安全</div>
+            <h4>Fail-Fast 密钥与非 Root 容器</h4>
+            <p><code>SECRET_KEY</code> 无默认值，缺失即拒启；<code>.env</code> 不打包进镜像；Dockerfile 创建低权限 <code>appuser</code> 运行 Uvicorn 进程。</p>
+          </div>
+        </div>
+
+        <!-- Interactive Dual Token State Machine Lab -->
+        <div class="panel token-lab reveal">
+          <div class="panel-header">
+            <div>
+              <h3>交互式实验：双 Token 轮换与 Redis 主动吊销状态机</h3>
+              <p class="muted">按步骤点击操作，实时观察 JWT Payload、Redis 键值与 TTL 的动态变化，甚至可以模拟“重放攻击”与“令牌混用攻击”</p>
+            </div>
+            <button type="button" class="btn-ghost btn-sm" id="resetTokenLab">↺ 重置实验室</button>
+          </div>
+
+          <div class="token-controls" id="tokenControls">
+            <button type="button" class="btn-primary btn-sm" data-action="login">1. 登录签发双 Token</button>
+            <button type="button" class="btn-secondary btn-sm" data-action="access">2. 携带 Access 访问 /todos</button>
+            <button type="button" class="btn-secondary btn-sm" data-action="refresh">3. Refresh 轮换换新</button>
+            <button type="button" class="btn-warn btn-sm" data-action="replay_old_refresh">⚡ 攻击：重放旧 Refresh</button>
+            <button type="button" class="btn-warn btn-sm" data-action="misuse_refresh">⚡ 攻击：Refresh 冒充 Access</button>
+            <button type="button" class="btn-danger btn-sm" data-action="logout">4. 主动登出（写黑名单）</button>
+          </div>
+
+          <div class="token-lab-grid">
+            <!-- Left: Active Client Tokens -->
+            <div class="lab-box">
+              <div class="lab-box-head">
+                <h4>客户端持有令牌 (Client State)</h4>
+                <span class="mono-xs" id="tokenGenCounter">Generation #0</span>
+              </div>
+              <div class="token-cards" id="clientTokenCards">
+                <div class="empty-state">尚未登录 — 点击「1. 登录签发双 Token」开始实验</div>
+              </div>
+            </div>
+
+            <!-- Middle: Redis Live Store -->
+            <div class="lab-box">
+              <div class="lab-box-head">
+                <h4>Redis 7 内存实时快照</h4>
+                <span class="mono-xs">db0 · TTL 自动回收</span>
+              </div>
+              <div class="redis-list" id="redisLiveStore">
+                <div class="empty-state">Redis 当前为空（0 keys）</div>
+              </div>
+            </div>
+
+            <!-- Right: Security Decision Log -->
+            <div class="lab-box">
+              <div class="lab-box-head">
+                <h4>鉴权引擎实时裁决日志</h4>
+                <span class="mono-xs">dependencies.py / users.py</span>
+              </div>
+              <div class="audit-log" id="tokenAuditLog">
+                <div class="log-entry info">等待操作：系统已就绪，可执行登录、刷新、登出或攻击模拟。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Deep-Dive Q1: Redis Whitelist & Deletion -->
+        <div class="panel deepdive-panel reveal" id="qa-redis-whitelist"></div>
+
+        <!-- Deep-Dive Q3: Username Concurrency Race & Duplicate Audit -->
+        <div class="panel deepdive-panel reveal" id="qa-username-race"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 04 CORE BUSINESS & PAGINATION ==================== -->
+    <section class="section section-alt" id="business">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">CHAPTER 04 · CORE BUSINESS &amp; DATA ENGINE</span>
+          <h2>核心业务建模、稳定分页原理与 API 矩阵</h2>
+          <p>
+            围绕 <code>User (1) → (N) Todo</code> 关系展开：包含严谨的 Pydantic v2 空白/null 校验、
+            部分更新（<code>exclude_unset=True</code>）、复合索引 <code>(owner_id, created_at)</code>，
+            以及用 <code>id ASC</code> 作为第二排序键彻底消除同时间戳分页漂移的工程细节。
+          </p>
+        </div>
+
+        <!-- ER Diagram + Core Highlights -->
+        <div class="er-row reveal">
+          <div class="card er-diagram-card">
+            <div class="panel-mini-head">
+              <h3>数据模型与索引关系 (SQLAlchemy 2.0)</h3>
+              <span class="badge-pill">app/models.py</span>
+            </div>
+            <svg viewBox="0 0 720 230" class="er-svg" role="img" aria-label="User 与 Todo ER 关系图">
+              <!-- Users Table -->
+              <rect x="16" y="24" width="234" height="176" rx="12" class="er-table" />
+              <rect x="16" y="24" width="234" height="36" rx="12" class="er-table-head" />
+              <text x="32" y="47" class="er-title">users</text>
+              <text x="230" y="47" text-anchor="end" class="er-tag">1</text>
+              <text x="32" y="84" class="er-col"><tspan class="pk">PK</tspan> id : Integer (index)</text>
+              <text x="32" y="112" class="er-col"><tspan class="uk">UQ</tspan> username : String(50)</text>
+              <text x="32" y="140" class="er-col">   hashed_password : Str(255)</text>
+              <text x="32" y="172" class="er-note">cascade="all, delete-orphan"</text>
+
+              <!-- Relationship Line -->
+              <path d="M 250 112 L 372 112" stroke="var(--accent-cyan)" stroke-width="2.2" stroke-dasharray="6 4" />
+              <circle cx="258" cy="112" r="4" fill="var(--accent-cyan)" />
+              <path d="M 362 104 L 374 112 L 362 120" fill="none" stroke="var(--accent-cyan)" stroke-width="2.2" />
+              <text x="311" y="98" text-anchor="middle" class="er-rel">FK owner_id</text>
+              <text x="311" y="132" text-anchor="middle" class="er-rel-sub">1 : N 强外键约束</text>
+
+              <!-- Todos Table -->
+              <rect x="376" y="14" width="328" height="202" rx="12" class="er-table" />
+              <rect x="376" y="14" width="328" height="36" rx="12" class="er-table-head" />
+              <text x="392" y="37" class="er-title">todos</text>
+              <text x="684" y="37" text-anchor="end" class="er-tag">N</text>
+              <text x="392" y="72" class="er-col"><tspan class="pk">PK</tspan> id : Integer (index)</text>
+              <text x="392" y="96" class="er-col">   title : String(100) NOT NULL</text>
+              <text x="392" y="120" class="er-col">   done : Boolean DEFAULT false</text>
+              <text x="392" y="144" class="er-col"><tspan class="fk">FK</tspan> owner_id : users.id</text>
+              <text x="392" y="168" class="er-col">   created_at / updated_at (TZ)</text>
+              <text x="392" y="198" class="er-index">IDX ix_todos_owner_created (owner_id, created_at)</text>
+            </svg>
+          </div>
+
+          <div class="card business-rules-card">
+            <h3>关键业务契约设计</h3>
+            <ul class="check-list">
+              <li>
+                <strong>严格空白校验：</strong><code>TodoCreate</code> 与 <code>TodoUpdate</code> 使用 <code>@field_validator</code> 自动 <code>strip()</code> 并拒绝纯空格标题或显式 <code>null</code>。
+              </li>
+              <li>
+                <strong>部分更新不覆盖：</strong><code>PUT /todos/{id}</code> 采用 <code>todo.model_dump(exclude_unset=True)</code>，只修改客户端实际传入的字段。
+              </li>
+              <li>
+                <strong>防 SQL 注入排序白名单：</strong><code>sort</code> 参数使用 <code>Literal</code> 枚举 + <code>SORT_COLUMNS</code> 字典映射，杜绝拼接列名风险。
+              </li>
+              <li>
+                <strong>SQLite 与 PG 兼容迁移：</strong>Alembic 使用 <code>batch_alter_table</code>，让同一套迁移脚本同时兼容 SQLite（CI/单测）和 PostgreSQL（生产）。
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Interactive Stable Pagination Playground -->
+        <div class="panel pagination-lab reveal">
+          <div class="panel-header">
+            <div>
+              <h3>交互式沙盒：为什么需要 <code>id ASC</code> 作为第二排序键？</h3>
+              <p class="muted">切换「无第二键（不稳定模式）」与「本项目稳定分页」，并体验实时过滤、排序与 SQL 生成</p>
+            </div>
+            <div class="toggle-pill" role="group" aria-label="排序稳定性模式切换">
+              <button type="button" class="toggle-opt" data-mode="buggy">⚠ 无第二排序键（分页漂移）</button>
+              <button type="button" class="toggle-opt active" data-mode="stable">✓ 本项目实现（+ id ASC）</button>
+            </div>
+          </div>
+
+          <div class="pg-controls">
+            <label>
+              <span>状态过滤 <code>done</code></span>
+              <select id="pgDone">
+                <option value="all">全部 (None)</option>
+                <option value="false">未完成 (false)</option>
+                <option value="true">已完成 (true)</option>
+              </select>
+            </label>
+            <label>
+              <span>排序字段 <code>sort</code></span>
+              <select id="pgSort">
+                <option value="-created_at">-created_at (最新优先)</option>
+                <option value="created_at">created_at (最早优先)</option>
+                <option value="title">title (A → Z)</option>
+                <option value="-title">-title (Z → A)</option>
+                <option value="id">id (升序)</option>
+                <option value="-id">-id (降序)</option>
+              </select>
+            </label>
+            <label>
+              <span>每页条数 <code>limit</code>: <strong id="pgLimitVal">3</strong></span>
+              <input type="range" id="pgLimit" min="2" max="5" value="3" />
+            </label>
+            <div class="pg-pager">
+              <button type="button" class="btn-secondary btn-sm" id="pgPrev">← 上一页</button>
+              <span class="mono-xs" id="pgPageInfo">offset=0</span>
+              <button type="button" class="btn-secondary btn-sm" id="pgNext">下一页 →</button>
+            </div>
+          </div>
+
+          <div class="pg-alert" id="pgModeAlert"></div>
+
+          <div class="pg-grid">
+            <div class="lab-box">
+              <div class="lab-box-head">
+                <h4>当前页返回结果 (<code>TodoPage.items</code>)</h4>
+                <span class="mono-xs" id="pgCountMeta">total: 8</span>
+              </div>
+              <div class="todo-cards-list" id="pgItemsList"></div>
+            </div>
+
+            <div class="lab-box">
+              <div class="lab-box-head">
+                <h4>实时生成的 SQL 与索引命中分析</h4>
+                <span class="badge-pill emerald" id="pgIndexBadge">Index Scan: ix_todos_owner_created</span>
+              </div>
+              <pre class="sql-preview" id="pgSqlPreview"></pre>
+              <div class="lab-box-head" style="margin-top: 14px;">
+                <h4>JSON 响应结构</h4>
+                <span class="mono-xs">GET /todos?...</span>
+              </div>
+              <pre class="json-preview" id="pgJsonPreview"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- 11 API Endpoints Matrix -->
+        <div class="panel api-panel reveal">
+          <div class="panel-header">
+            <div>
+              <h3>REST API 全景矩阵（共 11 个端点）</h3>
+              <p class="muted">按业务分组查看请求方式、认证要求与返回状态码</p>
+            </div>
+            <div class="filter-pills" id="apiGroupFilter">
+              <button type="button" class="filter-pill active" data-group="all">全部 (11)</button>
+              <button type="button" class="filter-pill" data-group="users">Users (4)</button>
+              <button type="button" class="filter-pill" data-group="todos">Todos (5)</button>
+              <button type="button" class="filter-pill" data-group="system">Health/Root (2)</button>
+            </div>
+          </div>
+          <div class="api-table-wrap">
+            <table class="api-table">
+              <thead>
+                <tr>
+                  <th>方法</th>
+                  <th>路径</th>
+                  <th>说明</th>
+                  <th>鉴权</th>
+                  <th>关键状态码</th>
+                  <th>源码位置</th>
+                </tr>
+              </thead>
+              <tbody id="apiTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Deep-Dive Q2: Large-Scale Todo Query & Update Refactor -->
+        <div class="panel deepdive-panel reveal" id="qa-large-todo"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 05 TESTING & ENGINEERING DELIVERY ==================== -->
+    <section class="section" id="delivery">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">CHAPTER 05 · TESTING &amp; ENGINEERING DELIVERY</span>
+          <h2>测试策略、CI 流水线与三容器工程交付</h2>
+          <p>
+            工程交付的核心是<strong>“本地能测、CI 能验、容器能跑、线上可观测”</strong>。
+            本项目用 <code>FakeRedis</code> + 内存 SQLite 实现零外部依赖毫秒级单测，用 GitHub Actions 强校验迁移可逆性，并以多阶段 Docker 镜像与 Compose 三件套交付至阿里云。
+          </p>
+        </div>
+
+        <!-- Interactive Pytest Suite Runner -->
+        <div class="panel test-panel reveal">
+          <div class="panel-header">
+            <div>
+              <h3>自动化测试架构（实测 22 / 22 全部通过）</h3>
+              <p class="muted"><code>tests/conftest.py</code> 通过 <code>dependency_overrides</code> 注入内存 SQLite（<code>StaticPool</code> + 外键开启）与 <code>FakeRedis</code> 替身</p>
+            </div>
+            <button type="button" class="btn-primary btn-sm" id="runTestsAnimBtn">▶ 运行 22 个测试模拟</button>
+          </div>
+
+          <div class="test-progress-bar">
+            <div class="test-progress-fill" id="testProgressFill"></div>
+          </div>
+
+          <div class="test-suites-grid" id="testSuitesGrid">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Interactive CI/CD + Docker Delivery Pipeline -->
+        <div class="panel pipeline-panel reveal">
+          <div class="panel-header">
+            <div>
+              <h3>从 Push 到阿里云公网部署：交付流水线模拟</h3>
+              <p class="muted">点击「触发 CI → 容器构建 → 健康检查」模拟一次完整的生产交付流程</p>
+            </div>
+            <button type="button" class="btn-secondary btn-sm" id="runPipelineBtn">🚀 模拟一次 Push 部署</button>
+          </div>
+
+          <div class="pipeline-stages" id="pipelineStages">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="delivery-cards">
+            <div class="card mini-delivery">
+              <h4>🐳 多阶段 Dockerfile 精简设计</h4>
+              <ul>
+                <li><strong>Stage 1 (builder)：</strong><code>python:3.13-slim</code> + 清华 PyPI 源，将依赖装进独立 <code>/opt/venv</code>。</li>
+                <li><strong>Stage 2 (runtime)：</strong>仅拷贝 <code>/opt/venv</code> 与源码，创建非 root 用户 <code>appuser</code>，启动时自动 <code>alembic upgrade head &amp;&amp; uvicorn</code>。</li>
+                <li><strong>Healthcheck 陷阱意识：</strong>每 30s 探活 <code>/health</code>，连续 3 次失败标记 <code>unhealthy</code>（明确认知 Docker 不会因 unhealthy 自动重启，需配合编排器或告警）。</li>
+              </ul>
+            </div>
+            <div class="card mini-delivery">
+              <h4>🧩 Docker Compose 三件套编排</h4>
+              <ul>
+                <li><strong>启动依赖链：</strong><code>db (postgres:16-alpine)</code> 通过 <code>pg_isready</code> 且 <code>redis (redis:7-alpine)</code> 通过 <code>redis-cli ping</code> 后，<code>api</code> 才会启动。</li>
+                <li><strong>数据持久化：</strong>PostgreSQL 数据挂载在命名卷 <code>postgres_data</code>，<code>docker compose down</code> 安全保留数据。</li>
+                <li><strong>公网交付：</strong>已完成阿里云服务器部署（Docker + GitHub Deploy Key + 镜像加速）。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 06 FUTURE ROADMAP & SCALING SIMULATOR ==================== -->
+    <section class="section section-alt" id="roadmap">
+      <div class="container">
+        <div class="section-header reveal">
+          <span class="section-kicker">CHAPTER 06 · FUTURE ROADMAP &amp; SCALING</span>
+          <h2>后续开发方向与高并发演进推演</h2>
+          <p>
+            结合 <code>progress.txt</code> 中的待办清单、<code>questions.txt</code> 的 100 倍 QPS 命题以及对当前源码的工程审计，
+            规划出 <strong>P0 近期落地 → P1 架构跃迁 → P2 生产完备</strong> 三阶段演进蓝图。
+          </p>
+        </div>
+
+        <!-- Interactive OFFSET vs Cursor Pagination Visualizer -->
+        <div class="panel scaling-panel reveal">
+          <div class="panel-header">
+            <div>
+              <h3>性能推演实验室 1：OFFSET 深分页 vs Cursor 游标分页</h3>
+              <p class="muted">拖动数据量与翻页深度，直观理解为什么 <code>progress.txt TODO #2</code> 要引入游标分页</p>
+            </div>
+            <span class="badge-pill amber">对应 10 万条 Todo 性能瓶颈</span>
+          </div>
+
+          <div class="scaling-controls">
+            <label>
+              <span>单用户 Todo 总数：<strong id="scaleRowsLabel">100,000</strong> 条</span>
+              <input type="range" id="scaleRows" min="10000" max="500000" step="10000" value="100000" />
+            </label>
+            <label>
+              <span>翻页深度 (OFFSET)：<strong id="scaleDepthLabel">50,000</strong> 行</span>
+              <input type="range" id="scaleDepth" min="1000" max="100000" step="1000" value="50000" />
+            </label>
+          </div>
+
+          <div class="perf-compare-grid">
+            <div class="chart-card">
+              <canvas id="paginationChart" width="540" height="240" aria-label="OFFSET 与 Cursor 分页耗时对比曲线"></canvas>
+            </div>
+            <div class="perf-stats-col">
+              <div class="perf-stat rose">
+                <div class="perf-stat-head">当前 OFFSET 分页</div>
+                <div class="perf-stat-val" id="offsetLatency">~86.0 ms</div>
+                <div class="perf-stat-desc" id="offsetScanDesc">需顺序扫描并丢弃 50,000 行后取 20 行（O(N)）</div>
+              </div>
+              <div class="perf-stat emerald">
+                <div class="perf-stat-head">目标 Cursor 游标分页</div>
+                <div class="perf-stat-val" id="cursorLatency">~1.4 ms</div>
+                <div class="perf-stat-desc">B-Tree 复合索引直接定位 <code>(owner_id, created_at, id)</code>（O(log N)）</div>
+              </div>
+              <div class="perf-gain" id="speedupBadge">预计提速 61×</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive 100x QPS Simulator -->
+        <div class="panel qps-panel reveal">
+          <div class="panel-header">
+            <div>
+              <h3>性能推演实验室 2：QPS 涨 100 倍，架构怎么一步步扛？</h3>
+              <p class="muted">勾选下方工程升级项，动态推演系统预估 QPS 容量、P99 延迟与架构瓶颈转移</p>
+            </div>
+            <button type="button" class="btn-ghost btn-sm" id="selectAllQpsBtn">全部启用</button>
+          </div>
+
+          <div class="qps-layout">
+            <div class="qps-toggles" id="qpsToggles">
+              <!-- Populated by JS -->
+            </div>
+            <div class="qps-meter-box">
+              <div class="qps-gauge">
+                <div class="qps-gauge-label">预估最大稳态吞吐</div>
+                <div class="qps-gauge-value" id="qpsEstimate">180 QPS</div>
+                <div class="qps-bar-track">
+                  <div class="qps-bar-fill" id="qpsBarFill"></div>
+                </div>
+                <div class="qps-submetrics">
+                  <div>
+                    <span>预估 P99 延迟</span>
+                    <strong id="p99Estimate">210 ms</strong>
+                  </div>
+                  <div>
+                    <span>当前主要瓶颈</span>
+                    <strong id="bottleneckLabel">单 Worker 同步阻塞</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prioritized Roadmap Columns -->
+        <div class="roadmap-grid reveal" id="roadmapGrid">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Deep-Dive Q4: Slow Query 4-Step Breakdown -->
+        <div class="panel deepdive-panel reveal" id="qa-slow-query"></div>
+
+        <!-- Deep-Dive Q5: Multi-Worker vs Async Data Access -->
+        <div class="panel deepdive-panel reveal" id="qa-workers-async"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>learn-api · 项目全景交互式解构台</strong>
+        <p class="muted">完全基于当前目录真实代码与 Git 演进历史生成 · 零外部依赖 · 可离线运行</p>
+      </div>
+      <div class="footer-links">
+        <a href="#hero">返回顶部 ↑</a>
+        <button type="button" class="btn-ghost btn-sm" id="footerOpenXray">打开代码 X 光</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== CODE X-RAY DRAWER ==================== -->
+  <div class="drawer-backdrop" id="codeDrawerBackdrop" hidden></div>
+  <aside class="code-drawer" id="codeDrawer" aria-label="项目代码 X 光浏览器" hidden>
+    <div class="drawer-header">
+      <div>
+        <h3>项目目录与核心源码 X 光</h3>
+        <p class="muted">点击左侧文件快速查看各模块职责与核心实现</p>
+      </div>
+      <button type="button" class="btn-icon" id="closeCodeDrawerBtn" aria-label="关闭代码浏览器">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="file-tree" id="fileTree"></div>
+      <div class="file-viewer">
+        <div class="file-viewer-head">
+          <strong id="viewerFilePath">main.py</strong>
+          <span class="badge-pill" id="viewerFileRole">应用入口</span>
+        </div>
+        <p class="muted" id="viewerFileSummary"></p>
+        <pre class="file-code" id="viewerFileCode"></pre>
+      </div>
+    </div>
+  </aside>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

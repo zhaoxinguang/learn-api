@@ -94,3 +94,49 @@ def test_timestamps(client, alice):
     assert datetime.fromisoformat(updated["updated_at"]) >= datetime.fromisoformat(
         created["updated_at"]
     )
+
+
+def test_cursor_pagination(client, alice):
+    created_ids = []
+    for i in range(5):
+        r = client.post("/todos", json={"title": f"item-{i}"}, headers=alice)
+        assert r.status_code == 201
+        created_ids.append(r.json()["id"])
+
+    seen_ids = []
+    cursor = None
+    pages = 0
+    while True:
+        url = "/todos/cursor?limit=2" + (f"&cursor={cursor}" if cursor else "")
+        res = client.get(url, headers=alice)
+        assert res.status_code == 200
+        body = res.json()
+        pages += 1
+        assert pages <= 10
+        seen_ids.extend(item["id"] for item in body["items"])
+        if not body["has_more"]:
+            assert body["next_cursor"] is None
+            break
+        assert body["next_cursor"] is not None
+        cursor = body["next_cursor"]
+
+    # 5 条数据按每页 2 条共翻 3 页，无重复、无遗漏
+    assert pages == 3
+    assert len(seen_ids) == 5
+    assert set(seen_ids) == set(created_ids)
+
+
+def test_cursor_pagination_filter_and_invalid_cursor(client, alice):
+    client.post("/todos", json={"title": "d1", "done": True}, headers=alice)
+    client.post("/todos", json={"title": "u1", "done": False}, headers=alice)
+    client.post("/todos", json={"title": "d2", "done": True}, headers=alice)
+
+    res = client.get("/todos/cursor?limit=10&done=true", headers=alice)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["has_more"] is False
+    assert body["next_cursor"] is None
+    assert {x["title"] for x in body["items"]} == {"d1", "d2"}
+
+    bad = client.get("/todos/cursor?cursor=not-a-valid-cursor", headers=alice)
+    assert bad.status_code == 400

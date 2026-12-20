@@ -15,4 +15,5 @@ async def log_requests(request: Request, call_next):
         return response
     finally:
         cost = (time.perf_counter() - start) * 1000
-        logger.info("%s %s -> %s (%.1f ms)", request.method, request.url.path, status, cost)
+        client_ip = request.client.host if request.client else "-"
+        logger.info("%s %s %s -> %s (%.1f ms)", client_ip, request.method, request.url.path, status, cost)

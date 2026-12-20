@@ -50,6 +50,13 @@ class TodoPage(BaseModel):
     limit: int
     offset: int
 
+
+class TodoCursorPage(BaseModel):
+    items: list[TodoOut]
+    next_cursor: str | None
+    has_more: bool
+    limit: int
+
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     password: str = Field(min_length=6, max_length=128)   # 限制长度，避免超长输入

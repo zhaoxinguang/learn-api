@@ -16,6 +16,7 @@
 | pwdlib | 密码哈希（Argon2），不存明文 |
 | Alembic | 数据库表版本管理，负责表结构变更与回退 |
 | Docker | 镜像化运行，启动时自动执行迁移 |
+| Nginx | 反向代理（统一走 80/443 端口、隐藏后端 8000、预留 HTTPS 终止模板） |
 | GitHub Actions | CI：ruff + pytest + 迁移 upgrade/downgrade 校验 |
 
 ## 环境要求
@@ -51,7 +52,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-等 `STATUS` 变成 `Up (healthy)` 后，打开 <http://127.0.0.1:8000/docs>。
+等 `STATUS` 变成 `Up (healthy)` 后，通过 Nginx 80 端口打开 <http://127.0.0.1/docs>（后端 `8000` 端口仅在容器内网暴露）。
 
 容器启动时会先执行 `alembic upgrade head`，再启动 uvicorn，所以不需要手动迁移。
 
@@ -118,6 +119,15 @@ GET /todos?limit=20&offset=0&done=true&sort=-created_at
   "offset": 0
 }
 ```
+
+### 游标分页（大数据量推荐）
+
+```http
+GET /todos/cursor?limit=20&done=true&cursor=<next_cursor>
+```
+
+- 按 `(created_at DESC, id DESC)` 稳定倒序，利用联合索引定位，避免 `OFFSET` 深分页全表扫描
+- 不执行 `COUNT(*)`，通过多查 1 条（`limit + 1`）判断 `has_more` 并返回下一页 `next_cursor`
 
 其余接口可在 `/docs` 里查看。
 
