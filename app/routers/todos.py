@@ -76,7 +76,12 @@ def list_todos(
         .all()
     )
 
-    return TodoPage(items=items, total=total, limit=limit, offset=offset)
+    return TodoPage(
+        items=[TodoOut.model_validate(item) for item in items],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/cursor", response_model=TodoCursorPage)
@@ -110,7 +115,12 @@ def list_todos_cursor(
     has_more = len(rows) > limit
     items = rows[:limit]
     next_cursor = _encode_cursor(items[-1].created_at, items[-1].id) if has_more else None
-    return TodoCursorPage(items=items, next_cursor=next_cursor, has_more=has_more, limit=limit)
+    return TodoCursorPage(
+        items=[TodoOut.model_validate(item) for item in items],
+        next_cursor=next_cursor,
+        has_more=has_more,
+        limit=limit,
+    )
 
 
 

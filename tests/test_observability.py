@@ -106,3 +106,34 @@ def test_json_formatter_outputs_structured_log_with_request_id(client, caplog):
     assert parsed["status_code"] == 200
     assert isinstance(parsed["duration_ms"], (int, float))
     assert "timestamp" in parsed
+
+
+def test_metrics_endpoint_exposes_http_metrics(client):
+    assert client.get("/").status_code == 200
+
+    r = client.get("/metrics")
+    assert r.status_code == 200
+    body = r.text
+    assert "http_requests_total" in body
+    assert "http_request_duration_seconds_bucket" in body
+    assert "http_requests_inprogress" in body
+
+
+def test_db_pool_collector_reports_queue_pool_metrics(monkeypatch):
+    import sqlite3
+    from types import SimpleNamespace
+
+    from sqlalchemy.pool import QueuePool
+
+    from app.core import metrics as metrics_module
+
+    pool = QueuePool(creator=lambda: sqlite3.connect(":memory:"), pool_size=5, max_overflow=2)
+    try:
+        monkeypatch.setattr(metrics_module, "engine", SimpleNamespace(pool=pool))
+        families = {m.name: m.samples[0].value for m in metrics_module.DBPoolCollector().collect()}
+        assert families["db_pool_size"] == 5.0
+        assert families["db_pool_checked_out"] == 0.0
+        assert families["db_pool_checked_in"] >= 0.0
+        assert "db_pool_overflow" in families
+    finally:
+        pool.dispose()

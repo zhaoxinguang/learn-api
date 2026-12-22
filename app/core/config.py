@@ -24,9 +24,10 @@ class Settings(BaseSettings):
     log_format: Literal["json", "text"] = "json"
     log_to_file: bool = False
 
-    # 安全配置
+    # 安全与可观测性配置
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     enable_docs: bool = True
+    enable_metrics: bool = True
     rate_limit_enabled: bool = True
     auth_rate_limit_requests: int = 10
     auth_rate_limit_window_seconds: int = 60

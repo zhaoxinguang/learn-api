@@ -10,11 +10,13 @@ todo.db-shm
 todo.db-wal
 
 .pytest_cache/
+.mypy_cache/
 .coverage
 htmlcov/
 
 .vscode/
 .idea/
+.DS_Store
 *.log
 logs/
 migrate_test.db

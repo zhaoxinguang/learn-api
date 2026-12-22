@@ -87,8 +87,23 @@ docker compose down -v          # 停止并删除数据
 - **内网隔离**：Docker Compose 默认不对外暴露 PostgreSQL（5432）和 Redis（6379）端口，数据库与 Redis 密码统一通过 `.env` 注入，Redis 开启 AOF 持久化（`redis_data` 卷）
 - **认证防刷**：`/users/register`、`/users/login`、`/users/refresh` 接入基于 Redis 的按 IP 限流；`/users/login` 连续输错密码达阈值后临时锁定并返回 `429` + `Retry-After`
 - **Token 安全**：`/users/refresh` 使用 Redis `GETDEL` 原子轮换防并发重放；`/users/logout` 仅吊销当前用户自己的 refresh token
-- **响应与配置**：Nginx 隐藏版本号并注入 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`；`CORS_ORIGINS` 与 `ENABLE_DOCS` 可通过环境变量配置
+- **响应与配置**：Nginx 隐藏版本号、禁止外网直接访问 `/metrics`，并注入 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`；`CORS_ORIGINS`、`ENABLE_DOCS` 与 `ENABLE_METRICS` 可通过环境变量配置
 - **日志与链路追踪**：默认输出单行 JSON 结构化日志到 `stdout`（可通过 `LOG_FORMAT=text` / `LOG_TO_FILE=true` 调整）；Nginx 透传 `X-Request-ID`，FastAPI 自动关联到响应头、错误返回体及每条日志记录
+
+### 监控看板（Prometheus + Grafana，按需启停）
+
+仓库已内置 Prometheus 抓取配置与 Grafana 数据源/大屏模板（位于 `monitoring/`），在任意机器上都可按需启动，无需手工画图：
+
+```bash
+# 仅启动核心服务（不占额外内存）
+docker compose up -d --build
+
+# 按需同时启动 Prometheus + Grafana 看板
+docker compose --profile monitoring up -d --build
+```
+
+- Grafana 默认绑定 `127.0.0.1:3000`（账号密码见 `.env` 中的 `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`），登录后直接打开 **Dashboards → Learn API → Learn API Overview**，即可看到 QPS、5xx 错误率、P50/P95/P99 延迟、状态码分布与 PostgreSQL 连接池指标。
+- 若部署在远程服务器，建议通过 SSH 端口转发访问大屏，无需对外暴露 3000 端口：`ssh -L 3000:127.0.0.1:3000 root@<服务器IP>`。
 
 ### 注意
 
@@ -163,8 +178,10 @@ python -m pytest -q
 
 ## CI
 
-每次 push 到 `main` 或提交 PR，GitHub Actions 会执行：
+每次 push 到 `main` 或提交 PR，GitHub Actions 会自动启动真实 `postgres:16-alpine` 与 `redis:7-alpine` 服务并执行：
 
 1. `ruff check --select F,E9 .`
-2. `python -m pytest -q`
-3. 在临时库上 `alembic upgrade head` + `alembic downgrade base`
+2. `mypy app main.py`
+3. 在 PostgreSQL 上执行 `alembic upgrade head` → `alembic downgrade base` → `alembic upgrade head`
+4. 单元测试（`python -m pytest -m "not integration" -q`）
+5. 真实 PostgreSQL + Redis 集成测试（`RUN_INTEGRATION_TESTS=1 python -m pytest -m integration -v`，含 `/health`、`/metrics`、游标分页、`GETDEL` 原子刷新与登出黑名单）

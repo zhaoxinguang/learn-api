@@ -18,6 +18,7 @@ from app.core.exceptions import (
     validation_exception_handler,
 )
 from app.core.logging import reset_request_id, set_request_id, setup_logging
+from app.core.metrics import setup_metrics
 from app.core.middleware import REQUEST_ID_HEADER, log_requests
 from app.core.config import settings
 from app.core.redis import get_redis
@@ -79,6 +80,9 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 # 路由
 app.include_router(users.router)
 app.include_router(todos.router)
+
+if settings.enable_metrics:
+    setup_metrics(app)
 
 
 @app.get("/")
