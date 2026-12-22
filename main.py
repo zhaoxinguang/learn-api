@@ -2,6 +2,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+import redis
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +16,7 @@ from app.routers import todos, users
 from app.core.exceptions import http_exception_handler, validation_exception_handler
 from app.core.middleware import log_requests
 from app.core.config import settings
+from app.core.redis import get_redis
 
 LOG_DIR = Path(__file__).resolve().parent / "logs"
 LOG_DIR.mkdir(exist_ok=True)
@@ -36,6 +38,9 @@ logging.basicConfig(
 
 app = FastAPI(
     title=settings.app_name,
+    docs_url="/docs" if settings.enable_docs else None,
+    redoc_url="/redoc" if settings.enable_docs else None,
+    openapi_url="/openapi.json" if settings.enable_docs else None,
     swagger_ui_parameters={"persistAuthorization": True},
 )
 
@@ -43,7 +48,7 @@ app = FastAPI(
 app.middleware("http")(log_requests)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -74,17 +79,42 @@ def root():
     return {"message": "Todo API is running"}
 
 
+@app.get("/health/live", tags=["health"])
+def health_live():
+    return {"status": "ok"}
+
+
 @app.get("/health", tags=["health"])
-def health(db: Session = Depends(get_db)):
+def health(
+    db: Session = Depends(get_db),
+    r: redis.Redis = Depends(get_redis),
+):
+    db_status = "ok"
+    redis_status = "ok"
+
     try:
         db.execute(text("SELECT 1"))
     except Exception:
         logger.exception("Health check failed: database unreachable")
+        db_status = "unavailable"
+
+    try:
+        if not r.ping():
+            raise RuntimeError("redis ping returned falsy")
+    except Exception:
+        logger.exception("Health check failed: redis unreachable")
+        redis_status = "unavailable"
+
+    if db_status != "ok" or redis_status != "ok":
         return JSONResponse(
             status_code=503,
-            content={"status": "error", "database": "unavailable"},
+            content={
+                "status": "error",
+                "database": db_status,
+                "redis": redis_status,
+            },
         )
-    return {"status": "ok", "database": "ok"}
+    return {"status": "ok", "database": "ok", "redis": "ok"}
 
 
 # python -m uvicorn main:app --reload 

@@ -14,19 +14,48 @@ class FakeRedis:
 
     def __init__(self):
         self._store: dict[str, str] = {}
+        self._ttls: dict[str, int] = {}
 
     def set(self, key: str, value: str, ex: int | None = None):
         self._store[key] = value
+        if ex is not None:
+            self._ttls[key] = ex
+        else:
+            self._ttls.pop(key, None)
         return True
 
     def get(self, key: str) -> str | None:
         return self._store.get(key)
 
+    def getdel(self, key: str) -> str | None:
+        self._ttls.pop(key, None)
+        return self._store.pop(key, None)
+
     def exists(self, key: str) -> int:
         return 1 if key in self._store else 0
 
     def delete(self, key: str) -> int:
+        self._ttls.pop(key, None)
         return 1 if self._store.pop(key, None) is not None else 0
+
+    def incr(self, key: str) -> int:
+        val = int(self._store.get(key, "0")) + 1
+        self._store[key] = str(val)
+        return val
+
+    def expire(self, key: str, seconds: int) -> bool:
+        if key not in self._store:
+            return False
+        self._ttls[key] = seconds
+        return True
+
+    def ttl(self, key: str) -> int:
+        if key not in self._store:
+            return -2
+        return self._ttls.get(key, -1)
+
+    def ping(self) -> bool:
+        return True
 
 engine = create_engine(
     "sqlite://",

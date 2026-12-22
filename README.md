@@ -75,18 +75,26 @@ docker compose down -v          # 停止并删除数据
 
 ### 健康检查
 
-- 每 30 秒请求一次 `/health`
+- `/health` 会同时检查 PostgreSQL（`SELECT 1`）与 Redis（`PING`），任一不可用时返回 `503`
+- `/health/live` 为轻量存活探针，不依赖外部组件
+- 容器每 30 秒请求一次 `/health`
 - `start_period` 15 秒，给迁移和启动留时间
 - 连续失败 3 次标记为 `unhealthy`
 - Docker 只标记状态，**不会因为 unhealthy 自动重启**；`restart: unless-stopped` 只在进程退出时生效
 
+### 安全配置
+
+- **内网隔离**：Docker Compose 默认不对外暴露 PostgreSQL（5432）和 Redis（6379）端口，数据库与 Redis 密码统一通过 `.env` 注入，Redis 开启 AOF 持久化（`redis_data` 卷）
+- **认证防刷**：`/users/register`、`/users/login`、`/users/refresh` 接入基于 Redis 的按 IP 限流；`/users/login` 连续输错密码达阈值后临时锁定并返回 `429` + `Retry-After`
+- **Token 安全**：`/users/refresh` 使用 Redis `GETDEL` 原子轮换防并发重放；`/users/logout` 仅吊销当前用户自己的 refresh token
+- **响应与配置**：Nginx 隐藏版本号并注入 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`；`CORS_ORIGINS` 与 `ENABLE_DOCS` 可通过环境变量配置
+
 ### 注意
 
-- `.env` 不会打进镜像，通过 compose 的 `env_file` 注入；
+- `.env` 不会打进镜像，通过 compose 的 `env_file` 注入；线上部署务必在 `.env` 中替换 `SECRET_KEY`、`POSTGRES_PASSWORD`、`REDIS_PASSWORD`；
 - 构建默认使用清华 PyPI 源（`PIP_INDEX_URL` 构建参数），可覆盖；
 - 容器里没有 `--reload`，改代码需要 `docker compose up -d --build`；
-- SQLite 适合单实例演示，生产环境应换 MySQL/PostgreSQL；
-- `/health` 会执行 `SELECT 1` 检查数据库连通性，异常时返回 `503`。
+- SQLite 适合单实例演示，生产环境应换 MySQL/PostgreSQL。
 
 ## API
 

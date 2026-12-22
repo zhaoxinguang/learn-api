@@ -21,4 +21,17 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     log_level: str = "INFO"
 
+    # 安全配置
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    enable_docs: bool = True
+    rate_limit_enabled: bool = True
+    auth_rate_limit_requests: int = 10
+    auth_rate_limit_window_seconds: int = 60
+    login_fail_max_attempts: int = 5
+    login_lockout_seconds: int = 300
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
 settings = Settings()  # type: ignore[call-arg]  # 值由 .env 在运行时注入
