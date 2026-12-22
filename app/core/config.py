@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]   # 项目根目录
@@ -20,6 +21,8 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{(BASE_DIR / 'todo.db').as_posix()}"
     redis_url: str = "redis://localhost:6379/0"
     log_level: str = "INFO"
+    log_format: Literal["json", "text"] = "json"
+    log_to_file: bool = False
 
     # 安全配置
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"

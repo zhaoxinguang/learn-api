@@ -88,6 +88,7 @@ docker compose down -v          # 停止并删除数据
 - **认证防刷**：`/users/register`、`/users/login`、`/users/refresh` 接入基于 Redis 的按 IP 限流；`/users/login` 连续输错密码达阈值后临时锁定并返回 `429` + `Retry-After`
 - **Token 安全**：`/users/refresh` 使用 Redis `GETDEL` 原子轮换防并发重放；`/users/logout` 仅吊销当前用户自己的 refresh token
 - **响应与配置**：Nginx 隐藏版本号并注入 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`；`CORS_ORIGINS` 与 `ENABLE_DOCS` 可通过环境变量配置
+- **日志与链路追踪**：默认输出单行 JSON 结构化日志到 `stdout`（可通过 `LOG_FORMAT=text` / `LOG_TO_FILE=true` 调整）；Nginx 透传 `X-Request-ID`，FastAPI 自动关联到响应头、错误返回体及每条日志记录
 
 ### 注意
 

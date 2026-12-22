@@ -3,6 +3,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.logging import get_request_id
+
+
+def get_request_id_from_request(request: Request) -> str:
+    return getattr(request.state, "request_id", None) or get_request_id()
+
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(
@@ -11,6 +17,7 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
             "code": exc.status_code,
             "message": exc.detail,
             "path": request.url.path,
+            "request_id": get_request_id_from_request(request),
         },
         headers=getattr(exc, "headers", None),
     )
@@ -35,5 +42,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             "message": "Validation error",
             "errors": _jsonable_errors(exc.errors()),
             "path": request.url.path,
+            "request_id": get_request_id_from_request(request),
         },
     )

@@ -1,5 +1,4 @@
 import logging
-from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import redis
@@ -13,27 +12,23 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_db
 from app.routers import todos, users
-from app.core.exceptions import http_exception_handler, validation_exception_handler
-from app.core.middleware import log_requests
+from app.core.exceptions import (
+    get_request_id_from_request,
+    http_exception_handler,
+    validation_exception_handler,
+)
+from app.core.logging import reset_request_id, set_request_id, setup_logging
+from app.core.middleware import REQUEST_ID_HEADER, log_requests
 from app.core.config import settings
 from app.core.redis import get_redis
 
 LOG_DIR = Path(__file__).resolve().parent / "logs"
-LOG_DIR.mkdir(exist_ok=True)
 
-logging.basicConfig(
-    level=settings.log_level,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    handlers=[
-        logging.StreamHandler(),  # 终端仍然能看到
-        RotatingFileHandler(
-            LOG_DIR / "app.log",
-            maxBytes=10 * 1024 * 1024,
-            backupCount=5,
-            encoding="utf-8",
-        ),
-    ],
-    force=True,  
+setup_logging(
+    log_level=settings.log_level,
+    log_format=settings.log_format,
+    log_to_file=settings.log_to_file,
+    log_dir=LOG_DIR,
 )
 
 app = FastAPI(
@@ -52,6 +47,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=[REQUEST_ID_HEADER],
 )
 
 # 异常处理
@@ -62,10 +58,21 @@ logger = logging.getLogger("todo-api")
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
-    logger.exception("Unhandled error: %s %s", request.method, request.url.path)
+    request_id = get_request_id_from_request(request)
+    token = set_request_id(request_id)
+    try:
+        logger.exception("Unhandled error: %s %s", request.method, request.url.path)
+    finally:
+        reset_request_id(token)
     return JSONResponse(
         status_code=500,
-        content={"code": 500, "message": "Internal Server Error", "path": request.url.path},
+        content={
+            "code": 500,
+            "message": "Internal Server Error",
+            "path": request.url.path,
+            "request_id": request_id,
+        },
+        headers={REQUEST_ID_HEADER: request_id},
     )
 
 
