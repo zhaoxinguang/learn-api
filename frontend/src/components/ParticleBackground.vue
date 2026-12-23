@@ -39,7 +39,6 @@ const { isDark } = useTheme();
 let rafId = 0;
 let width = 0;
 let height = 0;
-let dpr = 1;
 
 const particles: Particle[] = [];
 const sparks: Spark[] = [];
@@ -67,7 +66,7 @@ const LIGHT_PALETTE: ReadonlyArray<readonly [number, number, number]> = [
 
 function createParticles(): void {
   particles.length = 0;
-  const targetCount = Math.min(78, Math.max(34, Math.floor((width * height) / 21000)));
+  const targetCount = Math.min(62, Math.max(28, Math.floor((width * height) / 26000)));
   for (let i = 0; i < targetCount; i++) {
     const baseVx = (Math.random() - 0.5) * 0.42;
     const baseVy = (Math.random() - 0.5) * 0.42;
@@ -90,13 +89,9 @@ function resizeCanvas(): void {
   if (!canvas) return;
   width = window.innerWidth;
   height = window.innerHeight;
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.floor(width * dpr);
-  canvas.height = Math.floor(height * dpr);
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
+  // 背景柔和粒子使用 1x CSS 像素分辨率，在 2.5K/4K 高刷屏上省去 75% 像素填充开销，保证满帧丝滑
+  canvas.width = width;
+  canvas.height = height;
   createParticles();
 }
 
@@ -197,8 +192,10 @@ function renderFrame(): void {
   }
 
   // 2) 更新并绘制背景星座粒子与鼠标引力场交互
-  const connectDist = 132;
-  const mouseDistLimit = 185;
+  const connectDist = 128;
+  const connectDistSq = connectDist * connectDist;
+  const mouseDistLimit = 180;
+  const mouseDistLimitSq = mouseDistLimit * mouseDistLimit;
 
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i]!;
@@ -207,9 +204,10 @@ function renderFrame(): void {
     if (mouse.active) {
       const dx = mouse.x - p.x;
       const dy = mouse.y - p.y;
-      const dist = Math.hypot(dx, dy);
+      const dSq = dx * dx + dy * dy;
 
-      if (dist > 1 && dist < mouseDistLimit) {
+      if (dSq > 1 && dSq < mouseDistLimitSq) {
+        const dist = Math.sqrt(dSq);
         const nx = dx / dist;
         const ny = dy / dist;
         // 外圈轻柔吸引 + 切向微旋，内圈弹性缓冲防止聚成一点
@@ -246,15 +244,14 @@ function renderFrame(): void {
     if (p.y < -15) p.y = height + 15;
     else if (p.y > height + 15) p.y = -15;
 
-    // 粒子间星座连线
+    // 粒子间星座连线（先用平方距离过滤，省去绝大多数开方运算）
     for (let j = i + 1; j < particles.length; j++) {
       const q = particles[j]!;
       const dx = p.x - q.x;
       const dy = p.y - q.y;
-      if (Math.abs(dx) > connectDist || Math.abs(dy) > connectDist) continue;
-      const dist = Math.hypot(dx, dy);
-      if (dist < connectDist) {
-        const alpha = (1 - dist / connectDist) * (dark ? 0.18 : 0.14);
+      const dSq = dx * dx + dy * dy;
+      if (dSq < connectDistSq) {
+        const alpha = (1 - Math.sqrt(dSq) / connectDist) * (dark ? 0.18 : 0.14);
         ctx.strokeStyle = `rgba(${linkColor}, ${alpha.toFixed(3)})`;
         ctx.lineWidth = 0.75;
         ctx.beginPath();

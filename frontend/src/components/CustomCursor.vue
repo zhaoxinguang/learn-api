@@ -8,14 +8,15 @@ const visible = ref(false);
 const pressed = ref(false);
 const mode = ref<CursorMode>("default");
 
-const dotRef = ref<HTMLDivElement | null>(null);
-const ringRef = ref<HTMLDivElement | null>(null);
+const haloRef = ref<HTMLDivElement | null>(null);
 
 let rafId = 0;
+let lastTime = 0;
 let mx = -100;
 let my = -100;
-let rx = -100;
-let ry = -100;
+let hx = -100;
+let hy = -100;
+let lastTarget: EventTarget | null = null;
 
 const TEXT_SELECTOR =
   'input[type="text"], input[type="password"], input[type="url"], input[type="search"], input[type="email"], input[type="number"], input[type="date"], textarea, [contenteditable="true"]';
@@ -29,22 +30,60 @@ function detectMode(target: EventTarget | null): CursorMode {
   return "default";
 }
 
-function onMouseMove(e: MouseEvent): void {
-  mx = e.clientX;
-  my = e.clientY;
-  if (!visible.value) {
-    rx = mx;
-    ry = my;
-    visible.value = true;
+function updateHaloNow(x: number, y: number): void {
+  if (haloRef.value) {
+    haloRef.value.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
   }
-  mode.value = detectMode(e.target);
 }
 
-function onMouseDown(): void {
+function tickHalo(now: number): void {
+  const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.05) : 1 / 60;
+  lastTime = now;
+
+  // 高响应系数（~22ms 内快速贴合硬件指针），既保留微妙灵动感又绝不拖泥带水
+  const alpha = 1 - Math.exp(-52 * dt);
+  hx += (mx - hx) * alpha;
+  hy += (my - hy) * alpha;
+  updateHaloNow(hx, hy);
+
+  if (Math.abs(mx - hx) > 0.15 || Math.abs(my - hy) > 0.15) {
+    rafId = window.requestAnimationFrame(tickHalo);
+  } else {
+    hx = mx;
+    hy = my;
+    updateHaloNow(hx, hy);
+    rafId = 0;
+    lastTime = 0;
+  }
+}
+
+function onPointerMove(e: PointerEvent): void {
+  if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+
+  mx = e.clientX;
+  my = e.clientY;
+
+  if (!visible.value) {
+    hx = mx;
+    hy = my;
+    updateHaloNow(hx, hy);
+    visible.value = true;
+  } else if (!rafId) {
+    lastTime = 0;
+    rafId = window.requestAnimationFrame(tickHalo);
+  }
+
+  if (e.target !== lastTarget) {
+    lastTarget = e.target;
+    mode.value = detectMode(e.target);
+  }
+}
+
+function onPointerDown(): void {
   pressed.value = true;
 }
 
-function onMouseUp(): void {
+function onPointerUp(): void {
   pressed.value = false;
 }
 
@@ -52,19 +91,6 @@ function onMouseOut(e: MouseEvent): void {
   if (!e.relatedTarget) {
     visible.value = false;
   }
-}
-
-function tick(): void {
-  rx += (mx - rx) * 0.22;
-  ry += (my - ry) * 0.22;
-
-  if (dotRef.value) {
-    dotRef.value.style.transform = `translate3d(${mx}px, ${my}px, 0) translate(-50%, -50%)`;
-  }
-  if (ringRef.value) {
-    ringRef.value.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0) translate(-50%, -50%)`;
-  }
-  rafId = window.requestAnimationFrame(tick);
 }
 
 onMounted(() => {
@@ -75,19 +101,18 @@ onMounted(() => {
   enabled.value = true;
   document.documentElement.classList.add("custom-cursor-enabled");
 
-  window.addEventListener("mousemove", onMouseMove, { passive: true });
-  window.addEventListener("mousedown", onMouseDown, { passive: true });
-  window.addEventListener("mouseup", onMouseUp, { passive: true });
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  window.addEventListener("pointerdown", onPointerDown, { passive: true });
+  window.addEventListener("pointerup", onPointerUp, { passive: true });
   window.addEventListener("mouseout", onMouseOut, { passive: true });
-  rafId = window.requestAnimationFrame(tick);
 });
 
 onUnmounted(() => {
   document.documentElement.classList.remove("custom-cursor-enabled");
   if (rafId) window.cancelAnimationFrame(rafId);
-  window.removeEventListener("mousemove", onMouseMove);
-  window.removeEventListener("mousedown", onMouseDown);
-  window.removeEventListener("mouseup", onMouseUp);
+  window.removeEventListener("pointermove", onPointerMove);
+  window.removeEventListener("pointerdown", onPointerDown);
+  window.removeEventListener("pointerup", onPointerUp);
   window.removeEventListener("mouseout", onMouseOut);
 });
 </script>
@@ -96,42 +121,21 @@ onUnmounted(() => {
   <Teleport to="body">
     <div
       v-if="enabled"
-      class="pointer-events-none fixed inset-0 z-[10000] overflow-hidden transition-opacity duration-200"
+      class="pointer-events-none fixed inset-0 z-[10000] overflow-hidden transition-opacity duration-150"
       :class="visible ? 'opacity-100' : 'opacity-0'"
       aria-hidden="true"
     >
-      <!-- 外层弹簧跟随磁性光环 -->
-      <div
-        ref="ringRef"
-        class="fixed left-0 top-0 will-change-transform"
-      >
+      <!-- 辅助磁吸光环（主箭头交由操作系统 GPU 硬件光标层 0ms 零延迟渲染） -->
+      <div ref="haloRef" class="fixed left-0 top-0 will-change-transform">
         <div
-          class="transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          class="h-7 w-7 rounded-full border border-sky-400/50 bg-sky-400/10 transition-[transform,opacity] duration-120 ease-out dark:border-sky-300/45"
           :class="[
             mode === 'pointer'
-              ? 'h-11 w-11 rounded-full border-2 border-sky-500/75 bg-sky-400/15 shadow-[0_0_20px_rgba(14,165,233,0.35)] dark:border-sky-400/80 dark:bg-sky-400/15'
+              ? 'scale-135 opacity-100'
               : mode === 'text'
-                ? 'h-7 w-3 rounded-full border border-sky-500/45 bg-sky-400/10'
-                : 'h-8 w-8 rounded-full border border-sky-500/55 bg-sky-500/5 shadow-[0_0_12px_rgba(14,165,233,0.18)] dark:border-sky-400/50',
-            pressed ? 'scale-75 border-indigo-500 bg-indigo-500/20' : 'scale-100',
-          ]"
-        />
-      </div>
-
-      <!-- 内层零延迟精准光标核 -->
-      <div
-        ref="dotRef"
-        class="fixed left-0 top-0 will-change-transform"
-      >
-        <div
-          class="transition-all duration-150 ease-out"
-          :class="[
-            mode === 'text'
-              ? 'h-5 w-[2px] rounded-full bg-sky-600 shadow-[0_0_8px_rgba(14,165,233,0.8)] dark:bg-sky-400'
-              : mode === 'pointer'
-                ? 'h-1.5 w-1.5 rounded-full bg-sky-600 shadow-[0_0_10px_rgba(14,165,233,0.9)] dark:bg-sky-300'
-                : 'h-2 w-2 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 shadow-[0_0_10px_rgba(14,165,233,0.85)] dark:from-sky-300 dark:to-indigo-400',
-            pressed ? 'scale-125' : 'scale-100',
+                ? 'scale-50 opacity-0'
+                : 'scale-85 opacity-55',
+            pressed ? '!scale-70 opacity-95' : '',
           ]"
         />
       </div>

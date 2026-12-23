@@ -17,13 +17,48 @@
   }
 }
 
-/* ==================== 0. 桌面端定制光标隐藏原生指针 ==================== */
+/* ==================== 0. 桌面端 GPU 硬件层定制矢量鼠标形态（0ms 物理零延迟） ==================== */
 @media (pointer: fine) {
   html.custom-cursor-enabled,
-  html.custom-cursor-enabled *,
-  html.custom-cursor-enabled *::before,
-  html.custom-cursor-enabled *::after {
-    cursor: none !important;
+  html.custom-cursor-enabled body {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 2.5L9.6 19.6L12.6 12.6L19.6 9.6Z' fill='%230ea5e9' stroke='%23ffffff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E")
+        2 2,
+      auto;
+  }
+
+  html.custom-cursor-enabled a,
+  html.custom-cursor-enabled button,
+  html.custom-cursor-enabled select,
+  html.custom-cursor-enabled summary,
+  html.custom-cursor-enabled label,
+  html.custom-cursor-enabled [role="button"],
+  html.custom-cursor-enabled input[type="range"],
+  html.custom-cursor-enabled input[type="checkbox"],
+  html.custom-cursor-enabled input[type="radio"],
+  html.custom-cursor-enabled .cursor-pointer,
+  html.custom-cursor-enabled a *,
+  html.custom-cursor-enabled button *,
+  html.custom-cursor-enabled [role="button"] *,
+  html.custom-cursor-enabled .cursor-pointer * {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Ccircle cx='4' cy='4' r='2.6' fill='%2338bdf8'/%3E%3Cpath d='M4 4L10.8 20.8L13.7 13.9L20.6 11Z' fill='%236366f1' stroke='%23ffffff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E")
+        4 4,
+      pointer !important;
+  }
+
+  html.custom-cursor-enabled input[type="text"],
+  html.custom-cursor-enabled input[type="password"],
+  html.custom-cursor-enabled input[type="url"],
+  html.custom-cursor-enabled input[type="search"],
+  html.custom-cursor-enabled input[type="email"],
+  html.custom-cursor-enabled input[type="number"],
+  html.custom-cursor-enabled textarea,
+  html.custom-cursor-enabled [contenteditable="true"] {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9 4h6M12 4v16M9 20h6' stroke='%230ea5e9' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")
+        12 12,
+      text !important;
   }
 }
 
