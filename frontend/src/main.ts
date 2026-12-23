@@ -2,9 +2,12 @@ import { createPinia } from "pinia";
 import { createApp } from "vue";
 import { registerUnauthorizedHandler } from "@/api/client";
 import App from "@/App.vue";
+import { initTheme } from "@/composables/useTheme";
 import { router } from "@/router";
 import { useAuthStore } from "@/stores/auth";
 import "@/style.css";
+
+initTheme();
 
 const app = createApp(App);
 const pinia = createPinia();

@@ -9,6 +9,7 @@ export interface ToastItem {
   kind: ToastKind;
   message: string;
   requestId?: string;
+  durationMs: number;
 }
 
 let nextId = 1;
@@ -18,7 +19,7 @@ export const useToastStore = defineStore("toast", () => {
 
   function push(kind: ToastKind, message: string, requestId?: string, durationMs = 4000): void {
     const id = nextId++;
-    items.value.push({ id, kind, message, requestId });
+    items.value.push({ id, kind, message, requestId, durationMs });
     window.setTimeout(() => remove(id), durationMs);
   }
 
