@@ -119,9 +119,8 @@ def test_metrics_endpoint_exposes_http_metrics(client):
     assert "http_requests_inprogress" in body
 
 
-def test_db_pool_collector_reports_queue_pool_metrics(monkeypatch):
+def test_db_pool_collector_reports_queue_pool_metrics():
     import sqlite3
-    from types import SimpleNamespace
 
     from sqlalchemy.pool import QueuePool
 
@@ -129,11 +128,10 @@ def test_db_pool_collector_reports_queue_pool_metrics(monkeypatch):
 
     pool = QueuePool(creator=lambda: sqlite3.connect(":memory:"), pool_size=5, max_overflow=2)
     try:
-        monkeypatch.setattr(metrics_module, "engine", SimpleNamespace(pool=pool))
-        families = {m.name: m.samples[0].value for m in metrics_module.DBPoolCollector().collect()}
-        assert families["db_pool_size"] == 5.0
-        assert families["db_pool_checked_out"] == 0.0
-        assert families["db_pool_checked_in"] >= 0.0
-        assert "db_pool_overflow" in families
+        assert metrics_module.update_db_pool_metrics(pool) is True
+        assert metrics_module.DB_POOL_SIZE._value.get() == 5.0
+        assert metrics_module.DB_POOL_CHECKED_OUT._value.get() == 0.0
+        assert metrics_module.DB_POOL_CHECKED_IN._value.get() >= 0.0
+        assert isinstance(metrics_module.DB_POOL_OVERFLOW._value.get(), float)
     finally:
         pool.dispose()

@@ -1,17 +1,17 @@
+from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
 
-import redis
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
-from sqlalchemy import text
-from sqlalchemy.orm import Session
-from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+import redis.asyncio as aioredis
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.database import get_db
-from app.routers import todos, users
+from app.core.config import settings
 from app.core.exceptions import (
     get_request_id_from_request,
     http_exception_handler,
@@ -20,8 +20,9 @@ from app.core.exceptions import (
 from app.core.logging import reset_request_id, set_request_id, setup_logging
 from app.core.metrics import setup_metrics
 from app.core.middleware import REQUEST_ID_HEADER, log_requests
-from app.core.config import settings
-from app.core.redis import get_redis
+from app.core.redis import get_redis, redis_client
+from app.database import engine, get_db
+from app.routers import todos, users
 
 LOG_DIR = Path(__file__).resolve().parent / "logs"
 
@@ -32,12 +33,21 @@ setup_logging(
     log_dir=LOG_DIR,
 )
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    await engine.dispose()
+    await redis_client.aclose()
+
+
 app = FastAPI(
     title=settings.app_name,
     docs_url="/docs" if settings.enable_docs else None,
     redoc_url="/redoc" if settings.enable_docs else None,
     openapi_url="/openapi.json" if settings.enable_docs else None,
     swagger_ui_parameters={"persistAuthorization": True},
+    lifespan=lifespan,
 )
 
 # 中间件
@@ -52,10 +62,11 @@ app.add_middleware(
 )
 
 # 异常处理
-app.add_exception_handler(StarletteHTTPException, http_exception_handler) # type: ignore
-app.add_exception_handler(RequestValidationError, validation_exception_handler) # type: ignore
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
+app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
 
 logger = logging.getLogger("todo-api")
+
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
@@ -86,31 +97,31 @@ if settings.enable_metrics:
 
 
 @app.get("/")
-def root():
+async def root():
     return {"message": "Todo API is running"}
 
 
 @app.get("/health/live", tags=["health"])
-def health_live():
+async def health_live():
     return {"status": "ok"}
 
 
 @app.get("/health", tags=["health"])
-def health(
-    db: Session = Depends(get_db),
-    r: redis.Redis = Depends(get_redis),
+async def health(
+    db: AsyncSession = Depends(get_db),
+    r: aioredis.Redis = Depends(get_redis),
 ):
     db_status = "ok"
     redis_status = "ok"
 
     try:
-        db.execute(text("SELECT 1"))
+        await db.execute(text("SELECT 1"))
     except Exception:
         logger.exception("Health check failed: database unreachable")
         db_status = "unavailable"
 
     try:
-        if not r.ping():
+        if not await r.ping():
             raise RuntimeError("redis ping returned falsy")
     except Exception:
         logger.exception("Health check failed: redis unreachable")
@@ -126,6 +137,3 @@ def health(
             },
         )
     return {"status": "ok", "database": "ok", "redis": "ok"}
-
-
-# python -m uvicorn main:app --reload 

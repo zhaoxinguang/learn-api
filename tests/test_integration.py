@@ -1,10 +1,12 @@
+import asyncio
 import os
 from uuid import uuid4
 
-import pytest
 from fastapi.testclient import TestClient
+import pytest
+import redis.asyncio as aioredis
 
-from app.core.redis import redis_client
+from app.core.config import settings
 from main import app
 
 pytestmark = [
@@ -14,6 +16,14 @@ pytestmark = [
         reason="Set RUN_INTEGRATION_TESTS=1 with real PostgreSQL and Redis to run integration tests",
     ),
 ]
+
+
+async def _flush_redis() -> None:
+    tmp_client = aioredis.from_url(settings.redis_url, decode_responses=True)
+    try:
+        await tmp_client.flushdb()
+    finally:
+        await tmp_client.aclose()
 
 
 def test_integration_health_and_metrics_with_real_services():
@@ -35,7 +45,7 @@ def test_integration_health_and_metrics_with_real_services():
 
 def test_integration_auth_todos_and_redis_getdel():
     username = f"it_{uuid4().hex[:12]}"
-    redis_client.flushdb()
+    asyncio.run(_flush_redis())
 
     with TestClient(app) as client:
         reg = client.post("/users/register", json={"username": username, "password": "secret123"})

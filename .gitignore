@@ -25,3 +25,5 @@ questions.txt
 progress.txt
 learn-api-项目介绍.pptx
 nginx/certs/
+scripts/loadtest_tokens.json
+loadtest_*.csv

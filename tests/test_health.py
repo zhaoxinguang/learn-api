@@ -19,10 +19,10 @@ def test_health_ok(client):
 
 def test_health_db_unavailable(fake_redis):
     class BrokenSession:
-        def execute(self, *args, **kwargs):
+        async def execute(self, *args, **kwargs):
             raise RuntimeError("db connection lost")
 
-    def override_broken_db():
+    async def override_broken_db():
         yield BrokenSession()
 
     app.dependency_overrides[get_db] = override_broken_db
@@ -36,13 +36,14 @@ def test_health_db_unavailable(fake_redis):
         app.dependency_overrides.clear()
 
 
-def test_health_redis_unavailable(db):
+def test_health_redis_unavailable(db_session_factory):
     class BrokenRedis:
-        def ping(self):
+        async def ping(self):
             raise RuntimeError("redis connection lost")
 
-    def override_db():
-        yield db
+    async def override_db():
+        async with db_session_factory() as session:
+            yield session
 
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[get_redis] = lambda: BrokenRedis()
@@ -57,14 +58,14 @@ def test_health_redis_unavailable(db):
 
 def test_health_both_unavailable():
     class BrokenSession:
-        def execute(self, *args, **kwargs):
+        async def execute(self, *args, **kwargs):
             raise RuntimeError("db connection lost")
 
     class BrokenRedis:
-        def ping(self):
+        async def ping(self):
             raise RuntimeError("redis connection lost")
 
-    def override_broken_db():
+    async def override_broken_db():
         yield BrokenSession()
 
     app.dependency_overrides[get_db] = override_broken_db

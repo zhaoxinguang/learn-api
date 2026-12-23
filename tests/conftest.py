@@ -1,22 +1,23 @@
+import asyncio
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.redis import get_redis
-from app.database import Base, get_db, sqlite_pragmas   # sqlite_pragmas 见第 6 步
+from app.database import Base, get_db, sqlite_pragmas
 from main import app
 
 
-class FakeRedis:
-    """内存版 Redis 替身，让单测不依赖外部 Redis 服务。"""
+class FakeAsyncRedis:
+    """内存版异步 Redis 替身，让单测不依赖外部 Redis 服务。"""
 
     def __init__(self):
         self._store: dict[str, str] = {}
         self._ttls: dict[str, int] = {}
 
-    def set(self, key: str, value: str, ex: int | None = None):
+    async def set(self, key: str, value: str, ex: int | None = None):
         self._store[key] = value
         if ex is not None:
             self._ttls[key] = ex
@@ -24,73 +25,75 @@ class FakeRedis:
             self._ttls.pop(key, None)
         return True
 
-    def get(self, key: str) -> str | None:
+    async def get(self, key: str) -> str | None:
         return self._store.get(key)
 
-    def getdel(self, key: str) -> str | None:
+    async def getdel(self, key: str) -> str | None:
         self._ttls.pop(key, None)
         return self._store.pop(key, None)
 
-    def exists(self, key: str) -> int:
+    async def exists(self, key: str) -> int:
         return 1 if key in self._store else 0
 
-    def delete(self, key: str) -> int:
+    async def delete(self, key: str) -> int:
         self._ttls.pop(key, None)
         return 1 if self._store.pop(key, None) is not None else 0
 
-    def incr(self, key: str) -> int:
+    async def incr(self, key: str) -> int:
         val = int(self._store.get(key, "0")) + 1
         self._store[key] = str(val)
         return val
 
-    def expire(self, key: str, seconds: int) -> bool:
+    async def expire(self, key: str, seconds: int) -> bool:
         if key not in self._store:
             return False
         self._ttls[key] = seconds
         return True
 
-    def ttl(self, key: str) -> int:
+    async def ttl(self, key: str) -> int:
         if key not in self._store:
             return -2
         return self._ttls.get(key, -1)
 
-    def ping(self) -> bool:
+    async def ping(self) -> bool:
         return True
-
-engine = create_engine(
-    "sqlite://",
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
-)
-TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
-event.listen(engine, "connect", sqlite_pragmas)
-
-
-@pytest.fixture(autouse=True)
-def _fresh_schema():
-    Base.metadata.create_all(engine)
-    yield
-    Base.metadata.drop_all(engine)
 
 
 @pytest.fixture
-def db():
-    session = TestingSessionLocal()
+def db_session_factory(tmp_path):
+    db_file = tmp_path / "test.db"
+    sync_engine = create_engine(f"sqlite:///{db_file.as_posix()}")
+    Base.metadata.create_all(sync_engine)
+    sync_engine.dispose()
+
+    async_engine = create_async_engine(
+        f"sqlite+aiosqlite:///{db_file.as_posix()}",
+        connect_args={"check_same_thread": False},
+    )
+    event.listen(async_engine.sync_engine, "connect", sqlite_pragmas)
+    factory = async_sessionmaker(
+        bind=async_engine,
+        class_=AsyncSession,
+        autoflush=False,
+        autocommit=False,
+        expire_on_commit=False,
+    )
     try:
-        yield session
+        yield factory
     finally:
-        session.close()
+        asyncio.run(async_engine.dispose())
 
 
 @pytest.fixture
 def fake_redis():
-    return FakeRedis()
+    return FakeAsyncRedis()
 
 
 @pytest.fixture
-def client(db, fake_redis):
-    def override_get_db():
-        yield db
+def client(db_session_factory, fake_redis):
+    async def override_get_db():
+        async with db_session_factory() as session:
+            yield session
 
     def override_get_redis():
         return fake_redis

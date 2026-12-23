@@ -7,10 +7,10 @@
 | 技术 | 作用 |
 |---|---|
 | FastAPI | 原生支持异步，处理数据库查询等耗时操作时会让出控制权 |
-| Uvicorn | ASGI 服务器，轻量，适合开发；生产环境要配多个 worker |
-| SQLAlchemy | ORM，用 Python 类操作数据库表，换 MySQL 只需改连接 URL |
-| PostgreSQL | 生产级关系数据库，支持高并发读写与事务隔离；单测仍用内存 SQLite 保持快速 |
-| Redis | 内存键值库，存 JWT 登出黑名单与 Refresh Token 白名单（带 TTL 自动过期） |
+| Uvicorn | ASGI 服务器，Docker 默认配合 2 个 Worker 与全链路异步 I/O 运行 |
+| SQLAlchemy | 异步 ORM（`AsyncSession` + 2.0 `select()` 语法），换数据库只需改连接 URL |
+| PostgreSQL | 生产级关系数据库（`psycopg` v3 原生异步）；单测使用 `aiosqlite` 保持零依赖快速运行 |
+| Redis | 异步客户端（`redis.asyncio`），存 JWT 黑白名单、Refresh 轮换与按 IP/账号限流 |
 | Pydantic | 参数/数据格式校验，省去手动判断 |
 | PyJWT | 服务端无状态鉴权，客户端每次请求携带 Bearer token |
 | pwdlib | 密码哈希（Argon2），不存明文 |
@@ -54,7 +54,9 @@ docker compose ps
 
 等 `STATUS` 变成 `Up (healthy)` 后，通过 Nginx 80 端口打开 <http://127.0.0.1/docs>（后端 `8000` 端口仅在容器内网暴露）。
 
-容器启动时会先执行 `alembic upgrade head`，再启动 uvicorn，所以不需要手动迁移。
+Docker Compose 通过独立的一次性 `migrate` 服务先执行 `alembic upgrade head`，迁移完成后再启动多 Worker 的 `api` 服务（避免多 Worker 并发跑迁移冲突）。
+
+- **2 核 2GB 推荐参数**：默认 `UVICORN_WORKERS=2`、`DB_POOL_SIZE=10`、`DB_MAX_OVERFLOW=10`（2 Worker 峰值最多 40 条 PG 连接），Argon2 密码哈希通过 `asyncio.to_thread` 卸载到线程池避免阻塞事件循环，Prometheus 指标通过 `PROMETHEUS_MULTIPROC_DIR` 自动跨 Worker 聚合。
 
 ### 数据
 

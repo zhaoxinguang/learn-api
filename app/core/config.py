@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 7
     database_url: str = f"sqlite:///{(BASE_DIR / 'todo.db').as_posix()}"
+    db_pool_size: int = 10
+    db_max_overflow: int = 10
     redis_url: str = "redis://localhost:6379/0"
     log_level: str = "INFO"
     log_format: Literal["json", "text"] = "json"

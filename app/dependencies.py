@@ -1,21 +1,21 @@
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.orm import Session
 import jwt
-import redis
+import redis.asyncio as aioredis
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import get_db
 from app import models
 from app.core.redis import get_redis
 from app.core.security import decode_token
+from app.database import get_db
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/users/login")
 
 
-def get_current_user(
+async def get_current_user(
     token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
-    r: redis.Redis = Depends(get_redis),
+    db: AsyncSession = Depends(get_db),
+    r: aioredis.Redis = Depends(get_redis),
 ) -> models.User:
     credentials_exc = HTTPException(
         status_code=401,
@@ -29,10 +29,10 @@ def get_current_user(
     except (jwt.PyJWTError, KeyError, ValueError):
         raise credentials_exc
 
-    if r.exists(f"blacklist:{jti}"):
+    if await r.exists(f"blacklist:{jti}"):
         raise credentials_exc
 
-    user = db.get(models.User, user_id)
+    user = await db.get(models.User, user_id)
     if not user:
         raise credentials_exc
     return user
