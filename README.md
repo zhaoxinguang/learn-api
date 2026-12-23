@@ -1,6 +1,6 @@
-# learn-api
+# learn-api (TrackFlow)
 
-一个带用户隔离的 Todo REST API：注册/登录、JWT 鉴权、Todo 增删改查、分页/过滤/排序、统一错误格式、请求日志、Alembic 迁移，以及 17 个自动化测试。
+一个带用户隔离的**个人项目进度管理与 Todo 全栈应用**：包含项目进度里程碑（`/projects`、`/projects/{id}/logs`）、关联待办（`/todos`、`/todos/cursor`）、注册/登录与双 Token 无感续期、Redis 限流/防爆破、全链路异步化、JSON 结构化日志 + Request-ID、Prometheus/Grafana 看板、Vue 3 + Vite + Tailwind 前端与完整 CI 护栏。
 
 ## 技术栈
 
@@ -16,8 +16,9 @@
 | pwdlib | 密码哈希（Argon2），不存明文 |
 | Alembic | 数据库表版本管理，负责表结构变更与回退 |
 | Docker | 镜像化运行，启动时自动执行迁移 |
-| Nginx | 反向代理（统一走 80/443 端口、隐藏后端 8000、预留 HTTPS 终止模板） |
-| GitHub Actions | CI：ruff + pytest + 迁移 upgrade/downgrade 校验 |
+| Nginx | 反向代理 + 托管 Vue 3 静态前端（`/api/` 反代后端、`/` 托管 SPA、开启 `gzip`、隐藏版本号、拦截 `/metrics`） |
+| Vue 3 + Vite + Tailwind | 轻量全栈前端（`frontend/`），支持项目进度时间线、进度趋势图、关联待办与双 Token 无感刷新 |
+| GitHub Actions | CI：后端 `ruff` + `mypy` + 真库 PG/Redis 集成测试与迁移校验 + 前端 `vue-tsc` & `vite build` |
 
 ## 环境要求
 
@@ -41,6 +42,15 @@ Windows 激活虚拟环境：
 
 ```bash
 .venv\Scripts\activate
+```
+
+### 前端本地开发（Vue 3 + Vite）
+
+```bash
+cd frontend
+npm install
+npm run dev
+# 打开 http://localhost:5173（/api 自动代理到 http://127.0.0.1:8000）
 ```
 
 ## Docker 启动

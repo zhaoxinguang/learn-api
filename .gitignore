@@ -27,3 +27,6 @@ learn-api-项目介绍.pptx
 nginx/certs/
 scripts/loadtest_tokens.json
 loadtest_*.csv
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo

@@ -37,13 +37,27 @@ def _decode_cursor(cursor: str) -> tuple[datetime, int]:
         raise HTTPException(status_code=400, detail="Invalid cursor") from None
 
 
+async def _ensure_project_owned(db: AsyncSession, project_id: int, owner_id: int) -> None:
+    project = await db.get(models.Project, project_id)
+    if not project or project.owner_id != owner_id:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+
 @router.post("", response_model=TodoOut, status_code=201)
 async def create_todo(
     todo: TodoCreate,
     db: AsyncSession = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
-    item = models.Todo(title=todo.title, done=todo.done, owner_id=current_user.id)
+    if todo.project_id is not None:
+        await _ensure_project_owned(db, todo.project_id, current_user.id)
+
+    item = models.Todo(
+        title=todo.title,
+        done=todo.done,
+        owner_id=current_user.id,
+        project_id=todo.project_id,
+    )
     db.add(item)
     await db.commit()
     await db.refresh(item)
@@ -55,6 +69,7 @@ async def list_todos(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     done: bool | None = Query(None),
+    project_id: int | None = Query(None),
     sort: SortKey = Query("-created_at"),
     db: AsyncSession = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
@@ -62,6 +77,8 @@ async def list_todos(
     conditions = [models.Todo.owner_id == current_user.id]
     if done is not None:
         conditions.append(models.Todo.done == done)
+    if project_id is not None:
+        conditions.append(models.Todo.project_id == project_id)
 
     total = (
         await db.scalar(select(func.count()).select_from(models.Todo).where(*conditions))
@@ -94,12 +111,15 @@ async def list_todos_cursor(
     limit: int = Query(20, ge=1, le=100),
     cursor: str | None = Query(None),
     done: bool | None = Query(None),
+    project_id: int | None = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
     conditions = [models.Todo.owner_id == current_user.id]
     if done is not None:
         conditions.append(models.Todo.done == done)
+    if project_id is not None:
+        conditions.append(models.Todo.project_id == project_id)
 
     if cursor is not None:
         cursor_dt, cursor_id = _decode_cursor(cursor)
@@ -152,7 +172,11 @@ async def update_todo(
     if not item or item.owner_id != current_user.id:
         raise HTTPException(status_code=404, detail="Todo not found")
 
-    for key, value in todo.model_dump(exclude_unset=True).items():
+    updates = todo.model_dump(exclude_unset=True)
+    if updates.get("project_id") is not None:
+        await _ensure_project_owned(db, updates["project_id"], current_user.id)
+
+    for key, value in updates.items():
         setattr(item, key, value)
     await db.commit()
     await db.refresh(item)

@@ -56,12 +56,37 @@ def test_integration_auth_todos_and_redis_getdel():
         tokens = login.json()
         headers = {"Authorization": f"Bearer {tokens['access_token']}"}
 
+        # 创建项目、写进度日志并验证关联 Todo 聚合（真实 PostgreSQL）
+        proj_res = client.post(
+            "/projects",
+            json={"name": "pg-project", "description": "integration test", "status": "active"},
+            headers=headers,
+        )
+        assert proj_res.status_code == 201
+        project_id = proj_res.json()["id"]
+
+        log_res = client.post(
+            f"/projects/{project_id}/logs",
+            json={"title": "first milestone", "stage": "dev", "progress_percent": 60},
+            headers=headers,
+        )
+        assert log_res.status_code == 201
+
         # 创建多条 Todo 并验证真实 PostgreSQL 下的游标分页
         created_ids = []
         for i in range(3):
-            res = client.post("/todos", json={"title": f"pg-item-{i}"}, headers=headers)
+            res = client.post(
+                "/todos",
+                json={"title": f"pg-item-{i}", "project_id": project_id},
+                headers=headers,
+            )
             assert res.status_code == 201
             created_ids.append(res.json()["id"])
+
+        proj_detail = client.get(f"/projects/{project_id}", headers=headers)
+        assert proj_detail.status_code == 200
+        assert proj_detail.json()["latest_progress"] == 60
+        assert proj_detail.json()["todo_total"] == 3
 
         page1 = client.get("/todos/cursor?limit=2", headers=headers)
         assert page1.status_code == 200

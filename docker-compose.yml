@@ -1,6 +1,9 @@
 services:
   nginx:
-    image: nginx:1.27-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    image: learn-api-web:dev
     ports:
       - "80:80"
       # 启用 HTTPS 时放开下面 443 端口和证书目录挂载：

@@ -25,7 +25,7 @@ from app.core.security import (
     verify_password,
 )
 from app.database import get_db
-from app.dependencies import oauth2_scheme
+from app.dependencies import get_current_user, oauth2_scheme
 from app.schemas import LogoutRequest, RefreshRequest, Token, UserCreate, UserOut
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -126,6 +126,11 @@ async def refresh(
         "refresh_token": new_refresh_token,
         "token_type": "bearer",
     }
+
+
+@router.get("/me", response_model=UserOut)
+async def get_me(current_user: models.User = Depends(get_current_user)):
+    return current_user
 
 
 @router.post("/logout")

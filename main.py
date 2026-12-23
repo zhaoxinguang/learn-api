@@ -22,7 +22,7 @@ from app.core.metrics import setup_metrics
 from app.core.middleware import REQUEST_ID_HEADER, log_requests
 from app.core.redis import get_redis, redis_client
 from app.database import engine, get_db
-from app.routers import todos, users
+from app.routers import projects, todos, users
 
 LOG_DIR = Path(__file__).resolve().parent / "logs"
 
@@ -91,6 +91,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 # 路由
 app.include_router(users.router)
 app.include_router(todos.router)
+app.include_router(projects.router)
 
 if settings.enable_metrics:
     setup_metrics(app)
