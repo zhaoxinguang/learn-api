@@ -49,7 +49,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="relative min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+  <div class="relative min-h-screen bg-transparent text-slate-900 dark:text-slate-100">
     <!-- 柔和背景极光氛围层 -->
     <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
       <div

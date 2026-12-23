@@ -17,6 +17,16 @@
   }
 }
 
+/* ==================== 0. 桌面端定制光标隐藏原生指针 ==================== */
+@media (pointer: fine) {
+  html.custom-cursor-enabled,
+  html.custom-cursor-enabled *,
+  html.custom-cursor-enabled *::before,
+  html.custom-cursor-enabled *::after {
+    cursor: none !important;
+  }
+}
+
 /* ==================== 1. View Transitions API 明暗主题圆形扩散 + 渐变降级 ==================== */
 html.theme-ripple::view-transition-old(root),
 html.theme-ripple::view-transition-new(root) {

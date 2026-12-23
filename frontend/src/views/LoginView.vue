@@ -75,7 +75,7 @@ onUnmounted(() => {
 
 <template>
   <div
-    class="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 p-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+    class="relative flex min-h-screen items-center justify-center overflow-hidden bg-transparent p-4 text-slate-900 dark:text-slate-100"
   >
     <!-- 动态极光背景 -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
