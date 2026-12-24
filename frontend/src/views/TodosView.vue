@@ -160,7 +160,7 @@ onMounted(() => {
   <div class="space-y-6">
     <!-- 快速新建条 -->
     <form
-      class="flex flex-col gap-2.5 rounded-2xl border border-slate-200/85 bg-white/92 p-4 shadow-2xs backdrop-blur-xs sm:flex-row sm:items-center dark:border-slate-800/90 dark:bg-slate-900/88"
+      class="flex flex-col gap-2.5 rounded-2xl border border-slate-200/85 bg-white/96 p-4 shadow-2xs sm:flex-row sm:items-center dark:border-slate-800/90 dark:bg-slate-900/94"
       @submit.prevent="handleCreate"
     >
       <input
@@ -168,12 +168,12 @@ onMounted(() => {
         type="text"
         maxlength="100"
         placeholder="添加一条新的待办任务…"
-        class="min-w-0 flex-1 rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
+        class="min-w-0 flex-1 rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-sm outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
       />
 
       <select
         v-model="newProjectId"
-        class="rounded-xl border border-slate-300/90 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950/80"
+        class="rounded-xl border border-slate-300/90 bg-white px-3 py-2.5 text-sm outline-none transition-colors duration-150 focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950/80"
       >
         <option value="">不关联项目</option>
         <option v-for="p in projects" :key="p.id" :value="p.id">
@@ -216,7 +216,7 @@ onMounted(() => {
 
       <select
         v-model="projectFilter"
-        class="rounded-xl border border-slate-200/90 bg-white/90 px-3 py-1.5 text-xs font-medium outline-none transition focus:border-sky-500 dark:border-slate-800 dark:bg-slate-900/90"
+        class="rounded-xl border border-slate-200/90 bg-white/90 px-3 py-1.5 text-xs font-medium outline-none transition-colors duration-150 focus:border-sky-500 dark:border-slate-800 dark:bg-slate-900/90"
       >
         <option value="">全部项目</option>
         <option v-for="p in projects" :key="p.id" :value="p.id">
@@ -227,7 +227,7 @@ onMounted(() => {
 
     <!-- 待办列表 -->
     <div
-      class="overflow-hidden rounded-2xl border border-slate-200/85 bg-white/92 shadow-2xs backdrop-blur-xs dark:border-slate-800/90 dark:bg-slate-900/88"
+      class="overflow-hidden rounded-2xl border border-slate-200/85 bg-white/96 shadow-2xs dark:border-slate-800/90 dark:bg-slate-900/94"
     >
       <div v-if="loading" class="space-y-3 p-5">
         <div v-for="n in 4" :key="n" class="h-11 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-800/70" />

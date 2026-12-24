@@ -138,7 +138,7 @@ onMounted(() => {
     <!-- 顶部统计卡 -->
     <section class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
       <div
-        class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/90 p-4 shadow-2xs backdrop-blur-xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/85"
+        class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/96 p-4 shadow-2xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/94"
         @mousemove="handleSpotlightMove"
       >
         <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -156,7 +156,7 @@ onMounted(() => {
       </div>
 
       <div
-        class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/90 p-4 shadow-2xs backdrop-blur-xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/85"
+        class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/96 p-4 shadow-2xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/94"
         @mousemove="handleSpotlightMove"
       >
         <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -174,7 +174,7 @@ onMounted(() => {
       </div>
 
       <div
-        class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/90 p-4 shadow-2xs backdrop-blur-xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/85"
+        class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/96 p-4 shadow-2xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/94"
         @mousemove="handleSpotlightMove"
       >
         <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -192,7 +192,7 @@ onMounted(() => {
       </div>
 
       <div
-        class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/90 p-4 shadow-2xs backdrop-blur-xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/85"
+        class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/96 p-4 shadow-2xs transition duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/90 dark:bg-slate-900/94"
         @mousemove="handleSpotlightMove"
       >
         <div class="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -238,7 +238,7 @@ onMounted(() => {
             v-model="searchText"
             type="text"
             placeholder="搜索项目名称或简介…"
-            class="w-full rounded-xl border border-slate-200/90 bg-white/90 py-2 pl-9 pr-8 text-sm outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-800 dark:bg-slate-900/90"
+            class="w-full rounded-xl border border-slate-200/90 bg-white/96 py-2 pl-9 pr-8 text-sm outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-800 dark:bg-slate-900/95"
           />
           <button
             v-if="searchText"
@@ -272,7 +272,7 @@ onMounted(() => {
 
     <section
       v-else-if="projects.length === 0"
-      class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/65 px-6 py-16 text-center backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/50"
+      class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/90 px-6 py-16 text-center dark:border-slate-800 dark:bg-slate-900/85"
     >
       <div
         class="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-500 dark:bg-sky-950/60 dark:text-sky-400"
@@ -303,7 +303,7 @@ onMounted(() => {
         v-for="(project, idx) in projects"
         :key="project.id"
         :style="{ '--stagger': Math.min(idx, 8) }"
-        class="spotlight-card group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/85 bg-white/90 p-5 shadow-2xs backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-sky-300/90 hover:shadow-xl hover:shadow-sky-500/8 dark:border-slate-800/90 dark:bg-slate-900/88 dark:hover:border-sky-700/80 dark:hover:shadow-sky-950/40"
+        class="spotlight-card group flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-200/85 bg-white/96 p-5 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-sky-300/90 hover:shadow-xl hover:shadow-sky-500/8 dark:border-slate-800/90 dark:bg-slate-900/94 dark:hover:border-sky-700/80 dark:hover:shadow-sky-950/40"
         @mousemove="handleSpotlightMove"
         @click="router.push({ name: 'project-detail', params: { id: project.id } })"
       >

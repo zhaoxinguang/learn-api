@@ -345,7 +345,7 @@ onMounted(() => {
   <div v-else-if="project" class="space-y-6">
     <!-- 顶部项目概览卡片 -->
     <section
-      class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/92 p-6 shadow-2xs backdrop-blur-xs dark:border-slate-800/90 dark:bg-slate-900/88"
+      class="spotlight-card rounded-2xl border border-slate-200/85 bg-white/96 p-6 shadow-2xs dark:border-slate-800/90 dark:bg-slate-900/94"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
         <RouterLink
@@ -359,7 +359,7 @@ onMounted(() => {
         <div class="flex flex-wrap items-center gap-2">
           <select
             :value="project.status"
-            class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium outline-none transition focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
+            class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium outline-none transition-colors duration-150 focus:border-sky-500 dark:border-slate-700 dark:bg-slate-800"
             @change="handleStatusChange(($event.target as HTMLSelectElement).value as ProjectStatus)"
           >
             <option v-for="st in statuses" :key="st" :value="st">
@@ -495,7 +495,7 @@ onMounted(() => {
       <div ref="formSectionRef" class="space-y-5 lg:col-span-2">
         <!-- 发布 / 编辑进展表单 -->
         <form
-          class="rounded-2xl border bg-white/92 p-5 shadow-2xs backdrop-blur-xs transition-all duration-300 dark:bg-slate-900/88"
+          class="rounded-2xl border bg-white/96 p-5 shadow-2xs transition-colors duration-200 dark:bg-slate-900/94"
           :class="
             editingLogId
               ? 'border-sky-400 ring-3 ring-sky-500/15 dark:border-sky-600'
@@ -524,7 +524,7 @@ onMounted(() => {
               required
               maxlength="120"
               placeholder="本次推进标题，例如：完成前端动效与交互体验升级"
-              class="w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
+              class="w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-sm outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
             />
 
             <textarea
@@ -532,7 +532,7 @@ onMounted(() => {
               rows="3"
               maxlength="10000"
               placeholder="补充细节：做了什么、踩了什么坑、下一步计划…"
-              class="w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-sm outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
+              class="w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-sm outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
             />
 
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -618,7 +618,7 @@ onMounted(() => {
         <!-- 时间线列表 -->
         <div
           v-if="logs.length === 0"
-          class="rounded-2xl border border-dashed border-slate-300 bg-white/65 p-10 text-center text-sm text-slate-500 backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/50"
+          class="rounded-2xl border border-dashed border-slate-300 bg-white/90 p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900/85"
         >
           还没有进度记录，在上方写下第一条里程碑吧
         </div>
@@ -631,7 +631,7 @@ onMounted(() => {
             <article
               v-for="item in logs"
               :key="item.id"
-              class="group relative rounded-2xl border bg-white/92 p-4 shadow-2xs backdrop-blur-xs transition-all duration-250 hover:-translate-y-0.5 hover:border-sky-300/80 hover:shadow-md dark:bg-slate-900/88 dark:hover:border-sky-700/70"
+              class="group relative rounded-2xl border bg-white/96 p-4 shadow-2xs transition-transform duration-200 hover:-translate-y-0.5 hover:border-sky-300/80 hover:shadow-md dark:bg-slate-900/94 dark:hover:border-sky-700/70"
               :class="
                 editingLogId === item.id
                   ? 'border-sky-400 ring-2 ring-sky-500/20 dark:border-sky-600'
@@ -705,7 +705,7 @@ onMounted(() => {
       <!-- 右侧 1/3：关联 Todo 清单 -->
       <aside class="space-y-4">
         <div
-          class="rounded-2xl border border-slate-200/85 bg-white/92 p-5 shadow-2xs backdrop-blur-xs dark:border-slate-800/90 dark:bg-slate-900/88"
+          class="rounded-2xl border border-slate-200/85 bg-white/96 p-5 shadow-2xs dark:border-slate-800/90 dark:bg-slate-900/94"
         >
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-semibold">关联待办清单</h2>
@@ -727,7 +727,7 @@ onMounted(() => {
               type="text"
               maxlength="100"
               placeholder="给该项目加一条待办…"
-              class="min-w-0 flex-1 rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
+              class="min-w-0 flex-1 rounded-xl border border-slate-300/90 bg-white px-3 py-2 text-xs outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
             />
             <button
               type="submit"

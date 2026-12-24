@@ -21,11 +21,11 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
     <Transition name="modal-fade">
       <div
         v-if="confirmStore.open"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
         @click.self="confirmStore.settle(false)"
       >
         <div
-          class="modal-panel w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
+          class="modal-panel w-full max-w-md rounded-2xl border border-slate-200/85 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         >
           <div class="flex items-start gap-3.5">
             <div

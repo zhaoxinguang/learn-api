@@ -80,11 +80,11 @@ function handleSubmit(): void {
     <Transition name="modal-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+        class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4"
         @click.self="emit('close')"
       >
         <div
-          class="modal-panel w-full max-w-lg rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
+          class="modal-panel w-full max-w-lg rounded-2xl border border-slate-200/85 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         >
           <div class="flex items-center justify-between">
             <h2 class="text-lg font-semibold text-slate-900 dark:text-white">
@@ -111,7 +111,7 @@ function handleSubmit(): void {
                 required
                 maxlength="100"
                 placeholder="例如：learn-api 全栈演进"
-                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
 
@@ -124,7 +124,7 @@ function handleSubmit(): void {
                 rows="3"
                 maxlength="2000"
                 placeholder="记录项目目标、核心技术栈或里程碑规划…"
-                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
 
@@ -162,7 +162,7 @@ function handleSubmit(): void {
                 <input
                   v-model="form.target_date"
                   type="date"
-                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
               </div>
 
@@ -175,7 +175,7 @@ function handleSubmit(): void {
                   type="url"
                   maxlength="255"
                   placeholder="https://github.com/..."
-                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
               </div>
             </div>

@@ -23,13 +23,13 @@ async function copyRequestId(requestId: string): Promise<void> {
         <div
           v-for="item in toast.items"
           :key="item.id"
-          class="pointer-events-auto relative overflow-hidden rounded-2xl border p-3.5 shadow-xl backdrop-blur-md"
+          class="pointer-events-auto relative overflow-hidden rounded-2xl border p-3.5 shadow-xl"
           :class="{
-            'border-emerald-200/90 bg-white/92 text-slate-900 dark:border-emerald-900/80 dark:bg-slate-900/92 dark:text-slate-100':
+            'border-emerald-200/90 bg-white text-slate-900 dark:border-emerald-900/80 dark:bg-slate-900 dark:text-slate-100':
               item.kind === 'success',
-            'border-rose-200/90 bg-white/92 text-slate-900 dark:border-rose-900/80 dark:bg-slate-900/92 dark:text-slate-100':
+            'border-rose-200/90 bg-white text-slate-900 dark:border-rose-900/80 dark:bg-slate-900 dark:text-slate-100':
               item.kind === 'error',
-            'border-sky-200/90 bg-white/92 text-slate-900 dark:border-sky-900/80 dark:bg-slate-900/92 dark:text-slate-100':
+            'border-sky-200/90 bg-white text-slate-900 dark:border-sky-900/80 dark:bg-slate-900 dark:text-slate-100':
               item.kind === 'info',
           }"
         >

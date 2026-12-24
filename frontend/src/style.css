@@ -55,10 +55,7 @@
   html.custom-cursor-enabled input[type="number"],
   html.custom-cursor-enabled textarea,
   html.custom-cursor-enabled [contenteditable="true"] {
-    cursor:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M9 4h6M12 4v16M9 20h6' stroke='%230ea5e9' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")
-        12 12,
-      text !important;
+    cursor: text !important;
   }
 }
 
@@ -88,38 +85,7 @@ html.theme-color-fade *::after {
     box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-/* ==================== 2. 氛围背景极光光斑 ==================== */
-@keyframes aurora-float {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(24px, -18px, 0) scale(1.07);
-  }
-}
-
-@keyframes aurora-float-reverse {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-22px, 20px, 0) scale(1.05);
-  }
-}
-
-.aurora-blob {
-  animation: aurora-float 14s ease-in-out infinite;
-  will-change: transform;
-}
-
-.aurora-blob-reverse {
-  animation: aurora-float-reverse 17s ease-in-out infinite;
-  will-change: transform;
-}
-
-/* ==================== 3. 页面路由切换动画 ==================== */
+/* ==================== 2. 页面路由切换动画 ==================== */
 .page-slide-enter-active {
   transition:
     opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
@@ -358,8 +324,6 @@ html.theme-color-fade *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora-blob,
-  .aurora-blob-reverse,
   .progress-bar-shimmer::after,
   .chart-line-animate,
   .check-pop {

@@ -77,23 +77,10 @@ onUnmounted(() => {
   <div
     class="relative flex min-h-screen items-center justify-center overflow-hidden bg-transparent p-4 text-slate-900 dark:text-slate-100"
   >
-    <!-- 动态极光背景 -->
-    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        class="aurora-blob absolute -left-20 top-10 h-80 w-80 rounded-full bg-sky-400/20 blur-3xl dark:bg-sky-500/15"
-      />
-      <div
-        class="aurora-blob-reverse absolute -right-20 bottom-10 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-500/15"
-      />
-      <div
-        class="aurora-blob absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400/10 blur-3xl dark:bg-emerald-500/10"
-      />
-    </div>
-
     <!-- 右上角明暗主题切换 -->
     <button
       type="button"
-      class="fixed right-5 top-5 z-20 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 shadow-sm backdrop-blur transition hover:border-sky-300 hover:text-sky-600 active:scale-90 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-sky-700 dark:hover:text-sky-300"
+      class="fixed right-5 top-5 z-20 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/85 bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-sky-300 hover:text-sky-600 active:scale-90 dark:border-slate-800 dark:bg-slate-900/95 dark:text-slate-300 dark:hover:border-sky-700 dark:hover:text-sky-300"
       :title="isDark ? '切换浅色主题' : '切换深色主题'"
       @click="toggleTheme($event)"
     >
@@ -104,7 +91,7 @@ onUnmounted(() => {
     </button>
 
     <div
-      class="spotlight-card relative z-10 w-full max-w-md rounded-3xl border border-slate-200/80 bg-white/90 p-7 shadow-2xl shadow-slate-900/5 backdrop-blur-xl dark:border-slate-800/90 dark:bg-slate-900/88 dark:shadow-black/40"
+      class="spotlight-card relative z-10 w-full max-w-md rounded-3xl border border-slate-200/85 bg-white/96 p-7 shadow-2xl shadow-slate-900/5 dark:border-slate-800/90 dark:bg-slate-900/95 dark:shadow-black/40"
     >
       <div class="flex flex-col items-center text-center">
         <div
@@ -175,7 +162,7 @@ onUnmounted(() => {
             maxlength="50"
             autocomplete="username"
             placeholder="至少 3 位字符"
-            class="w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
+            class="w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-sm outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/90"
           />
         </div>
 
@@ -192,7 +179,7 @@ onUnmounted(() => {
               maxlength="128"
               :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
               placeholder="至少 6 位字符"
-              class="w-full rounded-xl border border-slate-300/90 bg-white py-2.5 pl-3.5 pr-10 text-sm outline-none transition focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/80"
+              class="w-full rounded-xl border border-slate-300/90 bg-white py-2.5 pl-3.5 pr-10 text-sm outline-none transition-colors duration-150 focus:border-sky-500 focus:ring-3 focus:ring-sky-500/15 dark:border-slate-700 dark:bg-slate-950/90"
             />
             <button
               type="button"
