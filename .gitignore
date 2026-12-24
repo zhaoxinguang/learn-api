@@ -30,3 +30,4 @@ loadtest_*.csv
 frontend/node_modules/
 frontend/dist/
 *.tsbuildinfo
+SESSION_CONTEXT.md
